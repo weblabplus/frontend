@@ -725,6 +725,24 @@ export const api = {
       { method: 'DELETE' }
     ),
 
+  // Stripe — πληρωμές ταμείου με κάρτα
+  getStripeStatus: () =>
+    fetchAPI<{ configured: boolean; webhookConfigured: boolean; minAmount: number }>(
+      '/finance/stripe/status'
+    ),
+
+  createFinanceStripeCheckout: (id: string, amount?: number) =>
+    fetchAPI<{ sessionId: string; url: string; amount: number }>(
+      `/finance/entries/${encodeURIComponent(id)}/stripe/checkout`,
+      { method: 'POST', body: JSON.stringify(amount === undefined ? {} : { amount }) }
+    ),
+
+  verifyFinanceStripeCheckout: (id: string, sessionId: string) =>
+    fetchAPI<{ entry: FinanceEntry; applied: boolean; alreadyApplied: boolean }>(
+      `/finance/entries/${encodeURIComponent(id)}/stripe/verify`,
+      { method: 'POST', body: JSON.stringify({ sessionId }) }
+    ),
+
   // Συγχρονισμός παραστατικών από κέντρα αναφοράς (Emporiko Documents API)
   syncFinance: (centerId?: string, mode: 'auto' | 'manual' = 'manual') =>
     fetchAPI<{
@@ -817,6 +835,14 @@ export interface FinancePayment {
   paidAt: string;
   method?: string;
   notes?: string;
+  /** Stripe Checkout Session (όταν η πληρωμή έγινε μέσω Stripe) */
+  stripeSessionId?: string;
+  /** Stripe PaymentIntent (όταν η πληρωμή έγινε μέσω Stripe) */
+  stripePaymentIntentId?: string;
+  /** Απόδειξη πληρωμής Stripe (receipt_url) */
+  stripeReceiptUrl?: string;
+  /** true = live mode, false = test mode */
+  stripeLivemode?: boolean;
   createdAt: string;
 }
 

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -7,6 +7,7 @@ import {
   Calendar,
   CheckCircle2,
   ChevronDown,
+  CreditCard,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
@@ -31,6 +32,7 @@ import {
   type FinanceEntry,
   type FinanceEntryStatus,
   type FinancePartyType,
+  type FinancePayment,
   type FinanceSummary,
 } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
@@ -135,6 +137,18 @@ const isOverdue = (entry: FinanceEntry) =>
   entry.dueDate! < today() &&
   entry.amount - entry.paidAmount > 0.005;
 
+/** Σύνδεσμος πληρωμής Stripe: απόδειξη ή σελίδα πληρωμής στο Dashboard */
+const stripePaymentLink = (payment: FinancePayment): string | null => {
+  if (payment.stripeReceiptUrl) return payment.stripeReceiptUrl;
+  if (payment.stripePaymentIntentId) {
+    const mode = payment.stripeLivemode ? '' : '/test';
+    return `https://dashboard.stripe.com${mode}/payments/${encodeURIComponent(
+      payment.stripePaymentIntentId
+    )}`;
+  }
+  return null;
+};
+
 export default function FinancePage() {
   const { loading: authLoading } = useAuth();
   const [entries, setEntries] = useState<FinanceEntry[]>([]);
@@ -152,6 +166,7 @@ export default function FinancePage() {
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [syncDetails, setSyncDetails] = useState<FinanceSyncResult[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
 
   const [tab, setTab] = useState<'all' | 'debt' | 'receivable'>('all');
   const [statusFilter, setStatusFilter] = useState<'' | FinanceEntryStatus>('');
@@ -194,6 +209,18 @@ export default function FinancePage() {
   const [payMethod, setPayMethod] = useState(PAYMENT_METHODS[0]);
   const [paymentSaving, setPaymentSaving] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
+
+  // Stripe — πληρωμή με κάρτα
+  const [stripeConfigured, setStripeConfigured] = useState(false);
+  const [stripeMinAmount, setStripeMinAmount] = useState(0.5);
+  const [stripeRedirectingId, setStripeRedirectingId] = useState<string | null>(null);
+  const [stripeNotice, setStripeNotice] = useState<{
+    tone: 'success' | 'error';
+    message: string;
+    /** Σύνδεσμος απόδειξης/πληρωμής Stripe */
+    link?: string;
+  } | null>(null);
+  const stripeReturnHandled = useRef(false);
 
   /** Φόρτωση μόνο της τρέχουσας σελίδας (η αναζήτηση/φίλτρα γίνονται στη βάση) */
   const loadList = async (options: { page?: number; silent?: boolean } = {}) => {
@@ -275,7 +302,8 @@ export default function FinancePage() {
           setSyncDetails(result.results || []);
         }
       } catch (err: any) {
-        // Σε αποτυχία εμφανίζουμε τα υπάρχοντα δεδομένα χωρίς να μπλοκάρουμε
+        // Εμφανίζουμε διακριτικό μήνυμα στο UI (η λίστα φορτώνει κανονικά)
+        setSyncError(err?.message || 'Σφάλμα αυτόματου συγχρονισμού με τα κέντρα αναφοράς');
         console.warn('Auto finance sync failed:', err?.message || err);
       } finally {
         setSyncing(false);
@@ -288,22 +316,98 @@ export default function FinancePage() {
     bootstrap();
   }, [authLoading]);
 
+  /** Έλεγχος αν είναι ρυθμισμένες οι πληρωμές Stripe (προαιρετικό feature) */
+  useEffect(() => {
+    if (authLoading) return;
+    let cancelled = false;
+    api
+      .getStripeStatus()
+      .then(res => {
+        if (cancelled) return;
+        setStripeConfigured(Boolean(res.configured));
+        setStripeMinAmount(Number(res.minAmount) || 0.5);
+      })
+      .catch(() => {
+        // Χωρίς Stripe η σελίδα λειτουργεί κανονικά με τις χειροκίνητες εξοφλήσεις
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading]);
+
+  /** Επιστροφή από το Stripe Checkout — επαλήθευση και καταχώρηση της πληρωμής */
+  useEffect(() => {
+    if (authLoading || stripeReturnHandled.current) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const stripeStatus = params.get('stripe');
+    if (!stripeStatus) return;
+
+    stripeReturnHandled.current = true;
+    const sessionId = params.get('session_id') || '';
+    const entryId = params.get('entry') || '';
+
+    // Καθαρισμός των query params ώστε ένα refresh να μην επαναλαμβάνει την επαλήθευση
+    const url = new URL(window.location.href);
+    ['stripe', 'session_id', 'entry'].forEach(key => url.searchParams.delete(key));
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+
+    if (stripeStatus === 'cancel') {
+      setStripeNotice({
+        tone: 'error',
+        message: 'Η πληρωμή με Stripe ακυρώθηκε — δεν έγινε χρέωση.',
+      });
+      return;
+    }
+    if (stripeStatus !== 'success') return;
+    if (!sessionId || !entryId) {
+      setStripeNotice({
+        tone: 'error',
+        message: 'Η επιστροφή από το Stripe δεν περιέχει session_id.',
+      });
+      return;
+    }
+
+    (async () => {
+      try {
+        const res = await api.verifyFinanceStripeCheckout(entryId, sessionId);
+        const payment = (res.entry.payments || []).find(
+          item => item.stripeSessionId === sessionId
+        );
+        const link = payment ? stripePaymentLink(payment) : null;
+        setStripeNotice({
+          tone: 'success',
+          message: res.alreadyApplied
+            ? 'Η πληρωμή Stripe είχε ήδη καταχωρηθεί.'
+            : 'Η πληρωμή Stripe καταχωρήθηκε στην κίνηση ταμείου.',
+          ...(link ? { link } : {}),
+        });
+        await refreshAll();
+      } catch (err: any) {
+        setStripeNotice({
+          tone: 'error',
+          message: err?.message || 'Δεν ήταν δυνατή η επαλήθευση της πληρωμής Stripe.',
+        });
+      }
+    })();
+  }, [authLoading]);
+
   /** Χειροκίνητος συγχρονισμός (30ετία) + επαναφόρτωση */
   const handleSync = async () => {
     setSyncing(true);
     setError(null);
+    setSyncError(null);
     setSyncMessage(null);
     setSyncDetails([]);
     try {
       const result = await api.syncFinance(undefined, 'manual');
       setSyncMessage(result.message);
       setSyncDetails(result.results || []);
-      await refreshAll({ resetPage: true });
     } catch (err: any) {
-      setError(err?.message || 'Σφάλμα συγχρονισμού με τα κέντρα αναφοράς');
+      setSyncError(err?.message || 'Σφάλμα συγχρονισμού με τα κέντρα αναφοράς');
+    } finally {
       // Τα υπάρχοντα δεδομένα παραμένουν διαθέσιμα ακόμη και σε αποτυχία sync
       await refreshAll({ resetPage: true });
-    } finally {
       setSyncing(false);
     }
   };
@@ -516,6 +620,41 @@ export default function FinancePage() {
       setPaymentError(err?.message || 'Σφάλμα καταχώρησης πληρωμής');
     } finally {
       setPaymentSaving(false);
+    }
+  };
+
+  /**
+   * Πληρωμή (όλου ή μέρους) του υπολοίπου μέσω Stripe Checkout.
+   * Χωρίς `amount` χρησιμοποιείται το ποσό της φόρμας (ανοιχτή γραμμή)·
+   * από τη λίστα περνάμε το πλήρες υπόλοιπο.
+   */
+  const handleStripeCheckout = async (entry: FinanceEntry, amount?: number) => {
+    setPaymentError(null);
+    setStripeNotice(null);
+
+    const reportError = (message: string) => {
+      if (expandedId === entry.id) setPaymentError(message);
+      else setStripeNotice({ tone: 'error', message });
+    };
+
+    const amountNumber = amount ?? Number(String(payAmount).replace(',', '.'));
+    if (!Number.isFinite(amountNumber) || amountNumber <= 0) {
+      reportError('Συμπληρώστε έγκυρο ποσό.');
+      return;
+    }
+    if (amountNumber < stripeMinAmount) {
+      reportError(`Το ελάχιστο ποσό πληρωμής με κάρτα είναι ${formatMoney(stripeMinAmount)}.`);
+      return;
+    }
+
+    setStripeRedirectingId(entry.id);
+    try {
+      const res = await api.createFinanceStripeCheckout(entry.id, amountNumber);
+      if (!res.url) throw new Error('Το Stripe δεν επέστρεψε σελίδα πληρωμής.');
+      window.location.href = res.url;
+    } catch (err: any) {
+      reportError(err?.message || 'Σφάλμα δημιουργίας πληρωμής Stripe');
+      setStripeRedirectingId(null);
     }
   };
 
@@ -773,6 +912,44 @@ export default function FinancePage() {
         </div>
       )}
 
+      {/* Αποτέλεσμα πληρωμής Stripe */}
+      {stripeNotice && (
+        <div
+          className={`p-4 border rounded-lg flex items-start gap-2 text-sm ${
+            stripeNotice.tone === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-amber-50 border-amber-200 text-amber-800'
+          }`}
+        >
+          {stripeNotice.tone === 'success' ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+          ) : (
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          )}
+          <span className="flex-1">
+            {stripeNotice.message}
+            {stripeNotice.link && (
+              <a
+                href={stripeNotice.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ml-2 inline-flex items-center gap-1 font-medium underline underline-offset-2 hover:opacity-80"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                Άνοιγμα απόδειξης Stripe
+              </a>
+            )}
+          </span>
+          <button
+            onClick={() => setStripeNotice(null)}
+            className="opacity-60 hover:opacity-100"
+            title="Κλείσιμο"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       {/* Αποτέλεσμα συγχρονισμού */}
       {syncMessage && (
         <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-sm space-y-2">
@@ -812,6 +989,27 @@ export default function FinancePage() {
         </div>
       )}
 
+      {/* Σφάλμα συγχρονισμού με κέντρο */}
+      {syncError && (
+        <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2 text-amber-800 text-sm">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <p className="font-medium">Ο συγχρονισμός με το κέντρο δεν ολοκληρώθηκε</p>
+            <p className="text-xs mt-0.5">{syncError}</p>
+            <p className="text-xs mt-1 text-amber-700">
+              Οι κινήσεις που υπάρχουν εμφανίζονται κανονικά. Δοκιμάστε ξανά αργότερα.
+            </p>
+          </div>
+          <button
+            onClick={() => setSyncError(null)}
+            className="text-amber-500 hover:text-amber-700"
+            title="Κλείσιμο"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       {/* Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-4">
         <SummaryCard
@@ -823,7 +1021,7 @@ export default function FinancePage() {
           )}
           hint={
             hasApiOutstanding
-              ? `Υπόλοιπο κατά κέντρο (DeductedAmount) · ${centerDebts?.count || 0} κινήσεις`
+              ? `Υπόλοιπο κατά κέντρο (μετά από εξοφλήσεις) · ${centerDebts?.count || 0} κινήσεις`
               : `${centerDebts?.count || 0} κινήσεις · σύνολο ${formatMoney(centerDebts?.amount || 0)}`
           }
           icon={Building2}
@@ -1285,6 +1483,26 @@ export default function FinancePage() {
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center justify-end gap-1">
+                            {stripeConfigured && balance > 0 && entry.status !== 'cancelled' && (
+                              <button
+                                onClick={() =>
+                                  handleStripeCheckout(
+                                    entry,
+                                    round2(Math.max(0, entry.amount - entry.paidAmount))
+                                  )
+                                }
+                                disabled={Boolean(stripeRedirectingId)}
+                                className="flex items-center gap-1 px-2 py-1 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors text-[11px] font-medium disabled:opacity-50 whitespace-nowrap"
+                                title={`Εξόφληση ${formatMoney(balance)} με κάρτα μέσω Stripe`}
+                              >
+                                {stripeRedirectingId === entry.id ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <CreditCard className="w-3.5 h-3.5" />
+                                )}
+                                Stripe
+                              </button>
+                            )}
                             <button
                               onClick={() => togglePayments(entry)}
                               className="p-1.5 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
@@ -1332,29 +1550,48 @@ export default function FinancePage() {
                                   <p className="text-sm text-gray-400">Δεν υπάρχουν καταχωρήσεις.</p>
                                 ) : (
                                   <ul className="space-y-1.5">
-                                    {entry.payments.map(payment => (
-                                      <li
-                                        key={payment.id}
-                                        className="flex items-center justify-between gap-3 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm"
-                                      >
-                                        <div>
-                                          <span className="font-medium text-gray-900">
-                                            {formatMoney(payment.amount)}
-                                          </span>
-                                          <span className="text-gray-400 text-xs ml-2">
-                                            {formatDate(payment.paidAt)}
-                                            {payment.method ? ` · ${payment.method}` : ''}
-                                          </span>
-                                        </div>
-                                        <button
-                                          onClick={() => handleDeletePayment(entry, payment.id)}
-                                          className="text-gray-300 hover:text-red-600"
-                                          title="Ακύρωση καταχώρησης"
+                                    {entry.payments.map(payment => {
+                                      const stripeLink = stripePaymentLink(payment);
+                                      return (
+                                        <li
+                                          key={payment.id}
+                                          className="flex items-center justify-between gap-3 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm"
                                         >
-                                          <Trash2 className="w-4 h-4" />
-                                        </button>
-                                      </li>
-                                    ))}
+                                          <div>
+                                            <span className="font-medium text-gray-900">
+                                              {formatMoney(payment.amount)}
+                                            </span>
+                                            <span className="text-gray-400 text-xs ml-2">
+                                              {formatDate(payment.paidAt)}
+                                              {payment.method ? ` · ${payment.method}` : ''}
+                                            </span>
+                                            {stripeLink && (
+                                              <a
+                                                href={stripeLink}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="ml-2 inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
+                                                title={
+                                                  payment.stripeReceiptUrl
+                                                    ? 'Απόδειξη Stripe'
+                                                    : 'Άνοιγμα πληρωμής στο Stripe Dashboard'
+                                                }
+                                              >
+                                                <ExternalLink className="w-3 h-3" />
+                                                {payment.stripeReceiptUrl ? 'Απόδειξη' : 'Stripe'}
+                                              </a>
+                                            )}
+                                          </div>
+                                          <button
+                                            onClick={() => handleDeletePayment(entry, payment.id)}
+                                            className="text-gray-300 hover:text-red-600"
+                                            title="Ακύρωση καταχώρησης"
+                                          >
+                                            <Trash2 className="w-4 h-4" />
+                                          </button>
+                                        </li>
+                                      );
+                                    })}
                                   </ul>
                                 )}
                               </div>
@@ -1410,9 +1647,30 @@ export default function FinancePage() {
                                       )}
                                       Καταχώρηση
                                     </button>
+                                    {stripeConfigured && (
+                                      <button
+                                        onClick={() => handleStripeCheckout(entry)}
+                                        disabled={paymentSaving || stripeRedirectingId === entry.id}
+                                        className="flex items-center justify-center gap-1.5 bg-indigo-600 text-white px-3 py-2 rounded-lg hover:bg-indigo-700 transition-colors text-sm font-medium disabled:opacity-50 whitespace-nowrap"
+                                        title="Πληρωμή με κάρτα μέσω της ασφαλούς σελίδας Stripe"
+                                      >
+                                        {stripeRedirectingId === entry.id ? (
+                                          <Loader2 className="w-4 h-4 animate-spin" />
+                                        ) : (
+                                          <CreditCard className="w-4 h-4" />
+                                        )}
+                                        Stripe
+                                      </button>
+                                    )}
                                   </div>
                                   <p className="text-xs text-gray-400 mt-1">
                                     Υπόλοιπο προς εξόφληση: {formatMoney(balance)}
+                                    {stripeConfigured && (
+                                      <span className="ml-1">
+                                        · Με το «Stripe» εξοφλείται με κάρτα το ποσό που
+                                        συμπληρώσατε.
+                                      </span>
+                                    )}
                                   </p>
                                 </div>
                               )}
