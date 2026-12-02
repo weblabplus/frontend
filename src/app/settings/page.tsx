@@ -57,34 +57,15 @@ export default function SettingsPage() {
   const [efState, setEfState] = useState<import('@/lib/api').EfulfillmentState | null>(null);
   const [efMessage, setEfMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
 
-  // Admin: E-Fulfillment config (Api-Key / Base URL)
-  const [efConfig, setEfConfig] = useState<{
-    baseUrl: string;
-    apiKeyMasked: string | null;
-    apiKeySource: 'database' | 'env' | 'none';
-    refreshHours: number;
-    ttlHours: number;
-  } | null>(null);
-  const [efApiKey, setEfApiKey] = useState('');
-  const [efBaseUrl, setEfBaseUrl] = useState('');
-  const [efConfigSaving, setEfConfigSaving] = useState(false);
-  const [efConfigTesting, setEfConfigTesting] = useState(false);
-  const [efConfigMessage, setEfConfigMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
+  // Admin: E-Fulfillment config (Api-Key / Base URL) — ρυθμίζονται πλέον από το admin console
 
-  // Στοιχεία Εργαστηρίου (προεπιλογή από φορέα, επεξεργάσιμα)
+  // Στοιχεία Εργαστηρίου — read-only (η επεξεργασία γίνεται από το admin console)
   const [labIdentity, setLabIdentity] = useState<import('@/lib/api').LabIdentity | null>(null);
-  const [labName, setLabName] = useState('');
-  const [labVat, setLabVat] = useState('');
-  const [labLicense, setLabLicense] = useState('');
-  const [labNameFromProvider, setLabNameFromProvider] = useState('');
-  const [labVatFromProvider, setLabVatFromProvider] = useState('');
-  const [labSaving, setLabSaving] = useState(false);
-  const [labMessage, setLabMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  // Api-Key Lab Data Repository (admin)
-  const [labRepoApiKeyInput, setLabRepoApiKeyInput] = useState('');
-  const [labRepoKeyInfo, setLabRepoKeyInfo] = useState<{ apiKeyMasked: string; apiKeySource: string } | null>(null);
-  const [labRepoSaving, setLabRepoSaving] = useState(false);
-  const [labRepoKeyMessage, setLabRepoKeyMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [labProfileSaved, setLabProfileSaved] = useState<{
+    labName?: string;
+    vatNumber?: string;
+    licenseNumber?: string;
+  } | null>(null);
 
   // Κέντρα Αναφοράς (SLIS)
   const [centers, setCenters] = useState<import('@/lib/api').ReferenceCenter[]>([]);
@@ -180,7 +161,6 @@ export default function SettingsPage() {
 
     loadEfulfillment();
     loadLabProfile();
-    loadLabRepoKey();
     loadCenters();
     return () => {
       cancelled = true;
@@ -364,42 +344,10 @@ export default function SettingsPage() {
     try {
       const res = await api.getLabProfile();
       setLabIdentity(res.identity);
-      // Τι δίνει ο φορέας (για placeholders / σύγκριση)
-      const providerName = res.identity?.labName || '';
-      const providerVat = res.identity?.vatNumber || '';
-      // Αν ο χρήστης δεν έχει κάνει παράκαμψη, προσυμπληρώνουμε από τον φορέα
-      setLabNameFromProvider(providerName);
-      setLabVatFromProvider(providerVat);
-      setLabName(res.profile?.labName || providerName);
-      setLabVat(res.profile?.vatNumber || providerVat);
-      setLabLicense(res.profile?.licenseNumber || '');
+      setLabProfileSaved(res.profile || null);
       setRepoLock(res.lock ?? null);
     } catch {
-      // αγνοείται — η φόρμα μένει κενή
-    }
-  };
-
-  const loadLabRepoKey = async () => {
-    try {
-      const res = await api.getLabRepoConfig();
-      setLabRepoKeyInfo(res);
-    } catch {
-      // αγνοείται
-    }
-  };
-
-  const handleSaveLabRepoKey = async () => {
-    setLabRepoSaving(true);
-    setLabRepoKeyMessage(null);
-    try {
-      const res = await api.saveLabRepoConfig(labRepoApiKeyInput.trim());
-      setLabRepoKeyInfo({ apiKeyMasked: res.apiKeyMasked, apiKeySource: res.apiKeySource });
-      setLabRepoApiKeyInput('');
-      setLabRepoKeyMessage({ type: 'success', text: res.message });
-    } catch (err: any) {
-      setLabRepoKeyMessage({ type: 'error', text: err?.message || 'Σφάλμα αποθήκευσης' });
-    } finally {
-      setLabRepoSaving(false);
+      // αγνοείται — η προβολή μένει κενή
     }
   };
 
@@ -483,28 +431,6 @@ export default function SettingsPage() {
     }
   };
 
-  const handleSaveLabProfile = async () => {    setLabSaving(true);    setLabMessage(null);
-    try {
-      const res = await api.saveLabProfile({
-        labName: labName.trim(),
-        vatNumber: labVat.replace(/\D/g, ''),
-        licenseNumber: labLicense.trim(),
-      });
-      setLabIdentity(res.identity);
-      setLabMessage({ type: 'success', text: res.message });
-    } catch (err: any) {
-      setLabMessage({ type: 'error', text: err?.message || 'Σφάλμα αποθήκευσης' });
-    } finally {
-      setLabSaving(false);
-    }
-  };
-
-  const resetLabToProvider = () => {
-    setLabName(labNameFromProvider);
-    setLabVat(labVatFromProvider);
-    setLabMessage(null);
-  };
-
   // Αντίστροφη μέτρηση για το κλείδωμα λογαριασμού φορέα
   useEffect(() => {
     if (!repoLock) return;
@@ -523,58 +449,7 @@ export default function SettingsPage() {
     return `${mm}:${String(ss).padStart(2, '0')}`;
   };
 
-  // Φόρτωση admin config για E-Fulfillment
-  useEffect(() => {
-    if (!isAdmin) return;
-    const loadConfig = async () => {
-      try {
-        const cfg = await api.getEfulfillmentConfig();
-        setEfConfig(cfg);
-        setEfBaseUrl(cfg.baseUrl);
-      } catch {
-        // silent
-      }
-    };
-    loadConfig();
-  }, [isAdmin]);
-
-  // ── Admin: E-Fulfillment config handlers ──
-
-  const handleSaveEfConfig = async () => {
-    setEfConfigSaving(true);
-    setEfConfigMessage({ type: 'info', text: 'Αποθήκευση...' });
-    try {
-      await api.setEfulfillmentConfig({
-        ...(efApiKey.trim() ? { apiKey: efApiKey.trim() } : {}),
-        ...(efBaseUrl.trim() ? { baseUrl: efBaseUrl.trim() } : {}),
-      });
-      setEfApiKey('');
-      const cfg = await api.getEfulfillmentConfig();
-      setEfConfig(cfg);
-      setEfBaseUrl(cfg.baseUrl);
-      setEfConfigMessage({ type: 'success', text: 'Οι ρυθμίσεις αποθηκεύτηκαν' });
-    } catch (err: any) {
-      setEfConfigMessage({ type: 'error', text: err?.message || 'Σφάλμα αποθήκευσης' });
-    } finally {
-      setEfConfigSaving(false);
-    }
-  };
-
-  const handleTestEfConfig = async () => {
-    setEfConfigTesting(true);
-    setEfConfigMessage({ type: 'info', text: 'Δοκιμή Api-Key...' });
-    try {
-      const res = await api.testEfulfillmentConfig();
-      setEfConfigMessage({
-        type: res.ok ? 'success' : 'error',
-        text: res.ok ? '✅ Το Api-Key είναι έγκυρο' : res.error || 'Το Api-Key δεν είναι έγκυρο',
-      });
-    } catch (err: any) {
-      setEfConfigMessage({ type: 'error', text: err?.message || 'Σφάλμα δοκιμής' });
-    } finally {
-      setEfConfigTesting(false);
-    }
-  };
+  // ── Admin: E-Fulfillment config → μεταφέρθηκε στο admin console ──
 
   // ── Προσωπικό link online ραντεβού ──
   useEffect(() => {
@@ -1065,166 +940,10 @@ export default function SettingsPage() {
                 )}
               </div>
 
-              {/* Admin: ρύθμιση Api-Key / Base URL */}
-              {isAdmin && efConfig && (
-                <div className="mt-2 pt-6 border-t border-gray-100 space-y-4">
-                  <div>
-                    <p className="text-sm font-medium text-gray-900">
-                      <KeyRound className="w-4 h-4 inline mr-1.5 text-amber-600" />
-                      Ρύθμιση εφαρμογής (Διαχειριστής)
-                    </p>
-                    <p className="text-xs text-gray-500 mt-0.5">
-                      Το Api-Key χορηγείται από τον φορέα ανά εφαρμογή. Υπερισχύει του
-                      <code className="mx-1 px-1 bg-gray-100 rounded">EFULFILLMENT_API_KEY</code>.
-                    </p>
-                  </div>
-
-                  <div className="p-3 bg-gray-50 rounded-lg text-xs text-gray-600 space-y-1">
-                    <p>
-                      Τρέχον Api-Key:{' '}
-                      <strong className="text-gray-900">
-                        {efConfig.apiKeyMasked || 'δεν έχει οριστεί'}
-                      </strong>{' '}
-                      <span className="text-gray-400">
-                        ({efConfig.apiKeySource === 'database'
-                          ? 'από τη βάση'
-                          : efConfig.apiKeySource === 'env'
-                          ? 'από .env.local'
-                          : '—'})
-                      </span>
-                    </p>
-                    <p>
-                      Ανανέωση κάθε <strong>{efConfig.refreshHours}h</strong> · όριο φορέα{' '}
-                      <strong>{efConfig.ttlHours}h</strong>
-                    </p>
-                  </div>
-
-                  {efConfigMessage && (
-                    <div
-                      className={`flex items-center gap-2 p-3 rounded-lg text-sm ${
-                        efConfigMessage.type === 'success'
-                          ? 'bg-green-50 text-green-800 border border-green-200'
-                          : efConfigMessage.type === 'error'
-                          ? 'bg-red-50 text-red-800 border border-red-200'
-                          : 'bg-blue-50 text-blue-800 border border-blue-200'
-                      }`}
-                    >
-                      {efConfigMessage.type === 'success' ? (
-                        <CheckCircle className="w-4 h-4 shrink-0" />
-                      ) : efConfigMessage.type === 'error' ? (
-                        <AlertCircle className="w-4 h-4 shrink-0" />
-                      ) : (
-                        <RefreshCw className="w-4 h-4 shrink-0 animate-spin" />
-                      )}
-                      <span className="font-medium">{efConfigMessage.text}</span>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Api-Key Lab Data Repository
-                      </label>
-                      <input
-                        type="password"
-                        value={labRepoApiKeyInput}
-                        onChange={e => {
-                          setLabRepoApiKeyInput(e.target.value);
-                          setLabRepoKeyMessage(null);
-                        }}
-                        placeholder="Το Api-Key της εφαρμογής για το Lab Data Repository"
-                        className="input-field font-mono text-sm"
-                      />
-                      <p className="text-xs text-gray-400 mt-1">
-                        Ενεργό: <strong className="font-mono">{labRepoKeyInfo?.apiKeyMasked || '—'}</strong>{' '}
-                        ({labRepoKeyInfo?.apiKeySource === 'database' ? 'από τη βάση' : labRepoKeyInfo?.apiKeySource === 'env' ? 'από .env' : 'κενό'})
-                      </p>
-                      <button
-                        onClick={handleSaveLabRepoKey}
-                        disabled={labRepoSaving || labRepoApiKeyInput.trim().length < 8}
-                        className="mt-2 inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-white bg-slate-700 hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors"
-                      >
-                        {labRepoSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
-                        Αποθήκευση Api-Key
-                      </button>
-                      {labRepoKeyMessage && (
-                        <p
-                          className={`text-xs mt-1 ${
-                            labRepoKeyMessage.type === 'success' ? 'text-green-700' : 'text-red-700'
-                          }`}
-                        >
-                          {labRepoKeyMessage.text}
-                        </p>
-                      )}
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Νέο Api-Key
-                      </label>
-                      <input
-                        type="password"
-                        value={efApiKey}
-                        onChange={e => {
-                          setEfApiKey(e.target.value);
-                          setEfConfigMessage(null);
-                        }}
-                        placeholder="Αφήστε κενό για να μην αλλάξει"
-                        autoComplete="off"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-sm text-gray-900 placeholder-gray-400 outline-none transition-colors"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Base URL
-                      </label>
-                      <input
-                        type="text"
-                        value={efBaseUrl}
-                        onChange={e => {
-                          setEfBaseUrl(e.target.value);
-                          setEfConfigMessage(null);
-                        }}
-                        placeholder="https://testeps.e-prescription.gr/efulfillment"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-sm text-gray-900 placeholder-gray-400 outline-none transition-colors"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-end gap-3">
-                    <button
-                      type="button"
-                      onClick={handleTestEfConfig}
-                      disabled={efConfigTesting}
-                      className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors"
-                    >
-                      <RefreshCw className={`w-4 h-4 ${efConfigTesting ? 'animate-spin' : ''}`} />
-                      Δοκιμή Api-Key
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleSaveEfConfig}
-                      disabled={efConfigSaving}
-                      className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors"
-                    >
-                      {efConfigSaving ? (
-                        <>
-                          <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
-                          Αποθήκευση...
-                        </>
-                      ) : (
-                        <>
-                          <Save className="w-4 h-4" />
-                          Αποθήκευση ρυθμίσεων
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
 
-          {/* ── Laboratory identity (για αποστολή αποτελεσμάτων) ── */}
+          {/* ── Laboratory identity (read-only — η επεξεργασία γίνεται από το admin) ── */}
           <div className="mt-8 bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
             <div className="p-6 border-b border-gray-100">
               <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
@@ -1232,14 +951,14 @@ export default function SettingsPage() {
                 Στοιχεία Εργαστηρίου
               </h2>
               <p className="mt-1 text-sm text-gray-500">
-                Προσυμπληρώνονται από τα <strong>Στοιχεία Φορέα (e-Prescription)</strong> και
-                μπορείτε να τα αλλάξετε. Ο κωδικός εγκατάστασης ΕΟΠΥΥ συμπληρώνεται χειροκίνητα.
+                Χρησιμοποιούνται στην καταχώρηση αποτελεσμάτων. Η επεξεργασία γίνεται από το{' '}
+                <strong>Medisend Admin Console → Ρυθμίσεις</strong>.
               </p>
             </div>
 
             <div className="p-6 space-y-4">
               {repoLock && lockRemainingMs > 0 && (
-                <div className="p-4 bg-red-50 border border-red-200 rounded-lg space-y-2">
+                <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
                   <div className="flex items-start gap-2">
                     <AlertCircle className="w-5 h-5 text-red-600 mt-0.5 shrink-0" />
                     <div className="flex-1 min-w-0">
@@ -1247,145 +966,65 @@ export default function SettingsPage() {
                         Ο λογαριασμός στο Lab Data Repository είναι κλειδωμένος
                       </p>
                       <p className="text-sm text-red-700 mt-1">
-                        Προκλήθηκε από πολλαπλές αποτυχημένες προσπάθειες σύνδεσης. Απαιτούνται{' '}
-                        <strong>30 λεπτά χωρίς καμία νέα κλήση</strong> πριν από νέα προσπάθεια.
-                      </p>
-                      <p className="text-sm text-red-800 mt-2">
-                        Απομένουν:{' '}
-                        <strong className="font-mono text-base">
-                          {formatCountdown(lockRemainingMs)}
-                        </strong>{' '}
-                        <span className="text-xs text-red-600">
-                          (έως {new Date(repoLock.unlockAt).toLocaleTimeString('el-GR')})
-                        </span>
-                      </p>
-                      <p className="text-xs text-red-600 mt-1">
-                        ⚠️ Κάθε νέα αποτυχημένη προσπάθεια επαναφέρει τον χρόνο αναμονής στα 30 λεπτά.
-                        Μην εκτελείτε κλήσεις πριν λήξει η αντίστροφη μέτρηση.
+                        Απομένουν{' '}
+                        <strong className="font-mono">{formatCountdown(lockRemainingMs)}</strong>{' '}
+                        (έως{' '}
+                        {new Date(repoLock.unlockAt).toLocaleTimeString('el-GR')}). Επικοινωνήστε με
+                        τον διαχειριστή για άρση του κλειδώματος.
                       </p>
                     </div>
                   </div>
                 </div>
               )}
 
-              {labMessage && (
-                <div
-                  className={`flex items-center gap-2 p-3 rounded-lg text-sm ${
-                    labMessage.type === 'success'
-                      ? 'bg-green-50 text-green-800 border border-green-200'
-                      : 'bg-red-50 text-red-800 border border-red-200'
-                  }`}
-                >
-                  {labMessage.type === 'success' ? (
-                    <CheckCircle className="w-4 h-4" />
-                  ) : (
-                    <AlertCircle className="w-4 h-4" />
-                  )}
-                  {labMessage.text}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="p-3 border border-gray-200 rounded-lg">
+                  <p className="text-xs text-gray-400 mb-0.5">Επωνυμία</p>
+                  <p className="text-sm font-medium text-gray-900">
+                    {labProfileSaved?.labName || labIdentity?.labName || '—'}
+                  </p>
+                </div>
+                <div className="p-3 border border-gray-200 rounded-lg">
+                  <p className="text-xs text-gray-400 mb-0.5">ΑΦΜ</p>
+                  <p className="text-sm font-medium text-gray-900 font-mono">
+                    {labProfileSaved?.vatNumber || labIdentity?.vatNumber || '—'}
+                  </p>
+                </div>
+                <div className="p-3 border border-gray-200 rounded-lg">
+                  <p className="text-xs text-gray-400 mb-0.5">Κωδικός ΕΟΠΥΥ</p>
+                  <p className="text-sm font-medium text-gray-900 font-mono">
+                    {labProfileSaved?.licenseNumber || '—'}
+                  </p>
+                </div>
+              </div>
+
+              {labIdentity && (labIdentity.examCenterId || labIdentity.userUnitId) && (
+                <div className="p-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-600">
+                  <p className="font-medium mb-1">Κωδικοί μονάδας από τα Στοιχεία Φορέα:</p>
+                  <p className="font-mono">
+                    {labIdentity.examCenterId && <>examCenterId: {labIdentity.examCenterId}</>}
+                    {labIdentity.userUnitId && <> · userUnitId: {labIdentity.userUnitId}</>}
+                    {labIdentity.healthCareUnitId && (
+                      <> · healthCareUnitId: {labIdentity.healthCareUnitId}</>
+                    )}
+                  </p>
                 </div>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Επωνυμία Εργαστηρίου (Μονάδα / Φορέας)
-                  </label>
-                  <input
-                    type="text"
-                    value={labName}
-                    onChange={e => setLabName(e.target.value)}
-                    className="input-field"
-                    placeholder={labNameFromProvider || 'π.χ. ΔΙΑΓΝΩΣΤΙΚΟ ΕΡΓΑΣΤΗΡΙΟ'}
-                  />
-                  <p className="text-xs text-gray-400 mt-1">
-                    {labNameFromProvider && labName !== labNameFromProvider ? (
-                      <span className="text-amber-600">
-                        Άλλαξε από το φορέα («{labNameFromProvider}»)
-                      </span>
-                    ) : (
-                      'Προσυμπληρωμένο από τα Στοιχεία Φορέα'
-                    )}
-                  </p>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">ΑΦΜ</label>
-                  <input
-                    type="text"
-                    value={labVat}
-                    onChange={e => setLabVat(e.target.value.replace(/\D/g, '').slice(0, 9))}
-                    className="input-field font-mono"
-                    placeholder={labVatFromProvider || '9 ψηφία'}
-                    maxLength={9}
-                  />
-                  <p className="text-xs text-gray-400 mt-1">
-                    {labVatFromProvider && labVat !== labVatFromProvider ? (
-                      <span className="text-amber-600">Άλλαξε από το φορέα («{labVatFromProvider}»)</span>
-                    ) : (
-                      'Προσυμπληρωμένο από τα Στοιχεία Φορέα'
-                    )}
-                  </p>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Κωδικός Εγκατάστασης ΕΟΠΥΥ
-                </label>
-                <input
-                  type="text"
-                  value={labLicense}
-                  onChange={e => setLabLicense(e.target.value)}
-                  className="input-field font-mono"
-                  placeholder="π.χ. 120-A"
-                />
-                <p className="text-xs text-gray-400 mt-1">
-                  Δεν παρέχεται από τα Στοιχεία Φορέα — συμπληρώνεται χειροκίνητα.
-                </p>
-                {labIdentity && (labIdentity.examCenterId || labIdentity.userUnitId) && (
-                  <div className="mt-2 p-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-600">
-                    <p className="font-medium mb-1">Κωδικοί μονάδας από τα Στοιχεία Φορέα:</p>
-                    <p className="font-mono">
-                      {labIdentity.examCenterId && <>examCenterId: {labIdentity.examCenterId}</>}
-                      {labIdentity.userUnitId && <> · userUnitId: {labIdentity.userUnitId}</>}
-                      {labIdentity.healthCareUnitId && (
-                        <> · healthCareUnitId: {labIdentity.healthCareUnitId}</>
-                      )}
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={handleSaveLabProfile}
-                  disabled={labSaving || (!labName.trim() && !labVat && !labLicense.trim())}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors"
+              {ADMIN_CONSOLE_URL && (
+                <a
+                  href={ADMIN_CONSOLE_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-700 hover:text-primary-800"
                 >
-                  {labSaving ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Αποθήκευση...
-                    </>
-                  ) : (
-                    <>
-                      <Save className="w-4 h-4" />
-                      Αποθήκευση
-                    </>
-                  )}
-                </button>
-                {(labName !== labNameFromProvider || labVat !== labVatFromProvider) && (
-                  <button
-                    onClick={resetLabToProvider}
-                    disabled={labSaving}
-                    className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors disabled:opacity-50"
-                  >
-                    <RefreshCw className="w-4 h-4" />
-                    Επαναφορά από φορέα
-                  </button>
-                )}
-              </div>
+                  Άνοιγμα admin console
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
             </div>
           </div>
+
 
           {/* ── Κέντρα Αναφοράς (SLIS) ── */}
           <div className="mt-8 bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
