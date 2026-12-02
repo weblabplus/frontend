@@ -5,11 +5,16 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { api } from '@/lib/api';
 import { buildBookingLink } from '@/lib/booking-link';
-import { Settings, User, Mail, Shield, Save, ArrowLeft, CheckCircle, AlertCircle, RefreshCw, Database, Hash, Stethoscope, KeyRound, Trash2, Clock, Beaker, Loader2, Send, Building2, Barcode, Cloud, Settings2, CalendarRange, Link2, Copy, ExternalLink, Plus } from 'lucide-react';
+import { Settings, User, Mail, Shield, Save, ArrowLeft, CheckCircle, AlertCircle, RefreshCw, Database, Hash, Stethoscope, KeyRound, Clock, Beaker, Loader2, Send, Building2, Barcode, Cloud, Settings2, CalendarRange, Link2, Copy, ExternalLink, Plus } from 'lucide-react';
 
 // Σύνδεσμος προς το ανεξάρτητο booking app (Hapio Booking Flow).
 // Ορίζεται στο frontend/.env.local ή στο Vercel.
 const BOOKING_URL = (process.env.NEXT_PUBLIC_BOOKING_URL || '').trim();
+
+// Admin console — εκεί γίνεται πλέον η ρύθμιση στοιχείων ΗΔΥΚΑ ανά χρήστη.
+const ADMIN_CONSOLE_URL = (process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3002')
+  .trim()
+  .replace(/\/+$/, '');
 
 /** Τύποι barcode που υποστηρίζονται για την εκτύπωση αριθμού εντολής */
 const BARCODE_FORMATS = [
@@ -48,12 +53,8 @@ export default function SettingsPage() {
   } | null>(null);
   const [syncMessage, setSyncMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
 
-  // E-Fulfillment (e-Prescription) state
+  // E-Fulfillment (e-Prescription) state — read-only· η ρύθμιση γίνεται από το admin
   const [efState, setEfState] = useState<import('@/lib/api').EfulfillmentState | null>(null);
-  const [efUsername, setEfUsername] = useState('');
-  const [efPassword, setEfPassword] = useState('');
-  const [efSaving, setEfSaving] = useState(false);
-  const [efRefreshing, setEfRefreshing] = useState(false);
   const [efMessage, setEfMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
 
   // Admin: E-Fulfillment config (Api-Key / Base URL)
@@ -167,7 +168,6 @@ export default function SettingsPage() {
         const data = await api.getEfulfillment();
         if (cancelled) return;
         setEfState(data);
-        if (data.username) setEfUsername(data.username);
         if (data.refreshError) {
           setEfMessage({ type: 'error', text: data.refreshError });
         }
@@ -521,60 +521,6 @@ export default function SettingsPage() {
     const mm = Math.floor(total / 60);
     const ss = total % 60;
     return `${mm}:${String(ss).padStart(2, '0')}`;
-  };
-
-  const handleSaveEfulfillment = async () => {
-    if (!efUsername.trim() || efPassword.length < 4) {
-      setEfMessage({
-        type: 'error',
-        text: 'Συμπληρώστε username και password του φορέα',
-      });
-      return;
-    }
-
-    setEfSaving(true);
-    setEfMessage({ type: 'info', text: 'Σύνδεση με τον φορέα...' });
-
-    try {
-      const result = await api.saveEfulfillmentCredentials(efUsername.trim(), efPassword);
-      setEfPassword('');
-      setEfMessage({ type: 'success', text: result.message });
-      const fresh = await api.getEfulfillment();
-      setEfState(fresh);
-    } catch (err: any) {
-      setEfMessage({ type: 'error', text: err?.message || 'Σφάλμα σύνδεσης με τον φορέα' });
-    } finally {
-      setEfSaving(false);
-    }
-  };
-
-  const handleRefreshEfulfillment = async () => {
-    setEfRefreshing(true);
-    setEfMessage({ type: 'info', text: 'Ανανέωση σύνδεσης...' });
-
-    try {
-      const result = await api.refreshEfulfillment();
-      setEfMessage({ type: 'success', text: result.message });
-      const fresh = await api.getEfulfillment();
-      setEfState(fresh);
-    } catch (err: any) {
-      setEfMessage({ type: 'error', text: err?.message || 'Σφάλμα ανανέωσης' });
-    } finally {
-      setEfRefreshing(false);
-    }
-  };
-
-  const handleDeleteEfulfillment = async () => {
-    setEfMessage(null);
-    try {
-      await api.deleteEfulfillmentCredentials();
-      setEfState({ hasCredentials: false, profile: null });
-      setEfUsername('');
-      setEfPassword('');
-      setEfMessage({ type: 'success', text: 'Τα στοιχεία σύνδεσης φορέα διαγράφηκαν' });
-    } catch (err: any) {
-      setEfMessage({ type: 'error', text: err?.message || 'Σφάλμα διαγραφής' });
-    }
   };
 
   // Φόρτωση admin config για E-Fulfillment
@@ -1091,90 +1037,32 @@ export default function SettingsPage() {
                 </div>
               )}
 
-              {/* Φόρμα credentials */}
-              <div className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
-                <div>
-                  <p className="text-sm font-medium text-gray-900">
-                    <KeyRound className="w-4 h-4 inline mr-1.5 text-gray-400" />
-                    {efState?.hasCredentials ? 'Ενημέρωση στοιχείων σύνδεσης' : 'Στοιχεία σύνδεσης φορέα'}
-                  </p>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    Τα διαπιστευτήρια αποθηκεύονται κρυπτογραφημένα (AES-256-GCM).
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Username</label>
-                  <input
-                    type="text"
-                    value={efUsername}
-                    onChange={e => {
-                      setEfUsername(e.target.value);
-                      setEfMessage(null);
-                    }}
-                    placeholder="π.χ. doctor123"
-                    autoComplete="off"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-sm text-gray-900 placeholder-gray-400 outline-none transition-colors"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
-                  <input
-                    type="password"
-                    value={efPassword}
-                    onChange={e => {
-                      setEfPassword(e.target.value);
-                      setEfMessage(null);
-                    }}
-                    placeholder="••••••••"
-                    autoComplete="new-password"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-sm text-gray-900 placeholder-gray-400 outline-none transition-colors"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-end gap-3">
-                {efState?.hasCredentials && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={handleDeleteEfulfillment}
-                      className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      Διαγραφή
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleRefreshEfulfillment}
-                      disabled={efRefreshing}
-                      className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors"
-                    >
-                      <RefreshCw className={`w-4 h-4 ${efRefreshing ? 'animate-spin' : ''}`} />
-                      Άντληση τώρα
-                    </button>
-                  </>
+              {/* Η ρύθμιση των στοιχείων σύνδεσης γίνεται πλέον από το admin console */}
+              <div className="p-4 border border-primary-100 bg-primary-50/60 rounded-lg">
+                <p className="text-sm font-medium text-primary-900">
+                  <KeyRound className="w-4 h-4 inline mr-1.5" />
+                  {efState?.hasCredentials
+                    ? 'Στοιχεία σύνδεσης φορέα (ΗΔΥΚΑ)'
+                    : 'Δεν έχουν οριστεί στοιχεία σύνδεσης φορέα'}
+                </p>
+                <p className="text-xs text-primary-800/80 mt-1 leading-relaxed">
+                  Τα username/password του φορέα (e-Prescription) τα καταχωρεί πλέον ο
+                  διαχειριστής από το{' '}
+                  <strong>Medisend Admin Console → Χρήστες → ΗΔΥΚΑ</strong>. Αποθηκεύονται
+                  κρυπτογραφημένα (AES-256-GCM) και χρησιμοποιούνται αυτόματα από όλες τις
+                  λειτουργίες.
+                </p>
+                {ADMIN_CONSOLE_URL && (
+                  <a
+                    href={ADMIN_CONSOLE_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 mt-2 text-xs font-semibold text-primary-700 hover:text-primary-800"
+                  >
+                    Άνοιγμα admin console
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
                 )}
-                <button
-                  type="button"
-                  onClick={handleSaveEfulfillment}
-                  disabled={efSaving}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors"
-                >
-                  {efSaving ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
-                      Σύνδεση...
-                    </>
-                  ) : (
-                    <>
-                      <Save className="w-4 h-4" />
-                      Αποθήκευση &amp; Σύνδεση
-                    </>
-                  )}
-                </button>
               </div>
 
               {/* Admin: ρύθμιση Api-Key / Base URL */}
