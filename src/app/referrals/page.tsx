@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { Plus, Loader2, User, Calendar, Trash2, AlertCircle, Search, Pencil, Save, X, FileText, Stethoscope, ChevronDown, ChevronRight, ExternalLink, Building2, RotateCcw } from 'lucide-react';
+import { Plus, Loader2, User, Calendar, Trash2, AlertCircle, Search, Pencil, Save, X, FileText, Stethoscope, ChevronDown, ChevronRight, ExternalLink, Building2, RotateCcw, Printer, Barcode } from 'lucide-react';
 import { api } from '@/lib/api';
 
 interface Visit {
@@ -39,6 +39,8 @@ interface Referral {
   notes?: string;
   reportUrl?: string;
   doctorId?: string;
+  /** Barcode παραπεμπτικού (ΗΔΥΚΑ) — για εκτύπωση/σάρωση. */
+  barcode?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -242,8 +244,61 @@ export default function ReferralsPage() {
     }
   };
 
-  const handleDelete = async (id: string, status?: string) => {
-    // Εκτελεσμένα παραπεμπτικά δεν διαγράφονται
+  /**
+   * Εκτύπωση παραπεμπτικού με barcode (ΗΔΥΚΑ) και κωδικό παραπεμπτικού,
+   * που χρησιμοποιεί ο αναλυτής στο host query.
+   */
+  const handlePrintReferral = (referral: Referral) => {
+    const win = window.open('', '_blank', 'width=820,height=900');
+    if (!win) return;
+    const esc = (value?: string) =>
+      String(value ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
+    win.document.write(`<!doctype html><html lang="el"><head><meta charset="utf-8" />
+<title>Παραπεμπτικό ${esc(referral.id)}</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; padding: 24px; color: #111827; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .muted { color: #6b7280; font-size: 12px; margin-bottom: 18px; }
+  .section { border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; }
+  .section h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #6b7280; margin: 0 0 8px; }
+  p { margin: 4px 0; font-size: 13px; }
+  .label { display: inline-block; min-width: 170px; color: #4b5563; }
+  .barcode { font-family: Consolas, monospace; font-size: 20px; font-weight: 700; letter-spacing: .12em; }
+  .code { font-family: Consolas, monospace; font-size: 12px; }
+  @media print { body { padding: 8px; } }
+</style></head><body>
+  <h1>Παραπεμπτικό εξετάσεων</h1>
+  <p class="muted">Εκτύπωση ${new Date().toLocaleString('el-GR')}</p>
+
+  <div class="section">
+    <h3>Στοιχεία ασθενούς</h3>
+    <p><span class="label">Ονοματεπώνυμο:</span> ${esc(referral.patientName || '-')}</p>
+  </div>
+
+  <div class="section">
+    <h3>Στοιχεία παραπεμπτικού</h3>
+    <p><span class="label">Ειδικότητα:</span> ${esc(referral.specialty || '-')}</p>
+    <p><span class="label">Αιτιολογία:</span> ${esc(referral.reason || '-')}</p>
+    <p><span class="label">Ημερομηνία:</span> ${esc(referral.referralDate || '-')}</p>
+    <p><span class="label">Νοσοκομείο:</span> ${esc(referral.hospital || '-')}</p>
+    <p><span class="label">Κατάσταση:</span> ${esc(referralStatusLabels[referral.status] || referral.status)}</p>
+    <p><span class="label">Παρατηρήσεις:</span> ${esc(referral.notes || '-')}</p>
+  </div>
+
+  <div class="section">
+    <h3>Barcode &amp; κωδικός για τον αναλυτή</h3>
+    <p><span class="label">Barcode παραπεμπτικού:</span>
+      <span class="barcode">${esc(referral.barcode || '—')}</span></p>
+    <p><span class="label">Κωδικός παραπεμπτικού:</span>
+      <span class="code">${esc(referral.id)}</span></p>
+    <p class="muted">Ο αναλυτής κάνει host query με τον κωδικό παραπεμπτικού.</p>
+  </div>
+  <script>window.onload = function () { window.print(); };</script>
+</body></html>`);
+    win.document.close();
+  };
+
+  const handleDelete = async (id: string, status?: string) => {    // Εκτελεσμένα παραπεμπτικά δεν διαγράφονται
     if (status === 'partially_executed' || status === 'fully_executed') {
       setError(
         'Το παραπεμπτικό είναι εκτελεσμένο στον φορέα και δεν μπορεί να διαγραφεί. ' +
@@ -664,6 +719,34 @@ export default function ReferralsPage() {
                                 {referral.notes && (
                                   <p className="text-xs text-gray-400 mt-1 italic">"{referral.notes}"</p>
                                 )}
+                                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+                                  <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 px-1.5 py-0.5 font-medium text-sky-700 ring-1 ring-inset ring-sky-100">
+                                    <Barcode className="w-3 h-3" />
+                                    Barcode παραπεμπτικού
+                                  </span>
+                                  <code className="font-mono text-[11px] font-semibold text-gray-700">
+                                    {referral.barcode || '—'}
+                                  </code>
+                                  <button
+                                    type="button"
+                                    onClick={() => void navigator.clipboard?.writeText(referral.barcode || '')}
+                                    className="p-1 text-gray-300 transition-colors hover:text-primary-500"
+                                    title="Αντιγραφή barcode"
+                                  >
+                                    <FileText className="w-3 h-3" />
+                                  </button>
+                                  <span className="text-gray-300">·</span>
+                                  <span className="text-[11px] text-gray-500">Κωδικός:</span>
+                                  <code className="font-mono text-[11px] text-gray-700">{referral.id}</code>
+                                  <button
+                                    type="button"
+                                    onClick={() => void navigator.clipboard?.writeText(referral.id)}
+                                    className="p-1 text-gray-300 transition-colors hover:text-primary-500"
+                                    title="Αντιγραφή κωδικού (host query)"
+                                  >
+                                    <FileText className="w-3 h-3" />
+                                  </button>
+                                </div>
                               </div>
                             </div>
                             <div className="flex items-center gap-1 shrink-0 ml-4">
@@ -686,6 +769,9 @@ export default function ReferralsPage() {
                                   )}
                                 </button>
                               )}
+                              <button onClick={() => handlePrintReferral(referral)} className="p-1.5 text-gray-300 hover:text-blue-500 transition-colors rounded-lg hover:bg-blue-50" title="Εκτύπωση παραπεμπτικού">
+                                <Printer className="w-4 h-4" />
+                              </button>
                               <button onClick={() => startEdit(referral)} className="p-1.5 text-gray-300 hover:text-primary-500 transition-colors rounded-lg hover:bg-primary-50" title="Επεξεργασία">
                                 <Pencil className="w-4 h-4" />
                               </button>

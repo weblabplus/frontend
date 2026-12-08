@@ -25,8 +25,6 @@ interface Visit {
   notes?: string;
   doctorId?: string;
   status: 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
-  /** Barcode δείγματος για τους αναλυτές (όχι barcode αποστολής κέντρου). */
-  sampleBarcode?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -1562,7 +1560,6 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
     <p><span class="label">Αιτία:</span> ${visit.reason || '-'}</p>
     <p><span class="label">Διάγνωση:</span> ${visit.diagnosis || '-'}</p>
     <p><span class="label">Σημειώσεις:</span> ${visit.notes || '-'}</p>
-    <p><span class="label">Barcode δείγματος (αναλυτές):</span> <strong>${visit.sampleBarcode || '-'}</strong></p>
   </div>
 
   <div class="section">
@@ -3077,29 +3074,6 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                           </>
                         )}
                       </div>
-                      {visit.sampleBarcode && (
-                        <div className="mt-1 flex items-center gap-1.5 text-xs">
-                          <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 px-1.5 py-0.5 font-medium text-sky-700 ring-1 ring-inset ring-sky-100">
-                            <Barcode className="w-3 h-3" />
-                            Barcode δείγματος
-                          </span>
-                          <code className="font-mono text-[11px] font-semibold text-gray-700">
-                            {visit.sampleBarcode}
-                          </code>
-                          <button
-                            type="button"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              void navigator.clipboard?.writeText(visit.sampleBarcode || '');
-                            }}
-                            className="p-1 text-gray-300 transition-colors hover:text-primary-500"
-                            title="Αντιγραφή barcode δείγματος"
-                          >
-                            <FileText className="w-3 h-3" />
-                          </button>
-                          <span className="text-[10px] text-gray-400">(για αναλυτές)</span>
-                        </div>
-                      )}
                       {visit.notes && (
                         <p className="text-xs text-gray-400 mt-1 italic">"{visit.notes}"</p>
                       )}
