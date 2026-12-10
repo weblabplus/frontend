@@ -1541,6 +1541,9 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
     th { background-color: #f3f4f6; font-size: 12px; }
     .param-row { background: #f9fafb; font-size: 11px; color: #555; }
     .param-name { padding-left: 24px !important; }
+    .barcode-cell { font-family: Consolas, monospace; font-size: 11px; }
+    .ref-barcode { text-align: center; margin: 10px 0 4px; }
+    .ref-barcode-caption { font-size: 11px; color: #555; margin-top: 4px; }
     .footer { text-align: right; color: #999; margin-top: 40px; font-size: 11px; }
     @media print { body { padding: 20px; } }
   </style>
@@ -1566,15 +1569,22 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
     <h3>Παραπεμπτικά & Εξετάσεις (${visitReferrals.length})</h3>
     ${visitReferrals.length > 0 ? visitReferrals.map(r => {
       const refExams = examsByReferral[r.id] || [];
+      const barcodeValue = r.barcode || r.id;
       return `
+      <div class="ref-barcode">
+        ${buildBarcodeSvg(barcodeValue, { type: 'CODE128', widthMm: 60, heightMm: 14, showText: true, copies: 1 })}
+        <div class="ref-barcode-caption">Barcode παραπεμπτικού: ${escapeHtml(barcodeValue)}</div>
+      </div>
       <table>
-        <thead><tr><th>Ειδικότητα</th><th>Αιτιολογία</th><th>Νοσοκομείο</th><th>Ημ/νία</th><th>Κατάσταση</th></tr></thead>
+        <thead><tr><th>Ειδικότητα</th><th>Αιτιολογία</th><th>Νοσοκομείο</th><th>Ημ/νία</th><th>Barcode</th><th>Κωδικός</th><th>Κατάσταση</th></tr></thead>
         <tbody>
           <tr>
             <td><strong>${r.specialty}</strong></td>
             <td>${r.reason || '-'}</td>
             <td>${r.hospital || '-'}</td>
             <td>${new Date(r.referralDate).toLocaleDateString('el-GR')}</td>
+            <td class="barcode-cell">${r.barcode || '-'}</td>
+            <td class="barcode-cell">${r.id}</td>
             <td>${refStatusLabels[r.status] || r.status}</td>
           </tr>
         </tbody>
@@ -1706,6 +1716,9 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
     th { background-color: #f3f4f6; font-size: 12px; }
     .param-row { background: #f9fafb; font-size: 11px; color: #555; }
     .param-name { padding-left: 24px !important; }
+    .barcode-cell { font-family: Consolas, monospace; font-size: 11px; }
+    .ref-barcode { text-align: center; margin: 10px 0 4px; }
+    .ref-barcode-caption { font-size: 11px; color: #555; margin-top: 4px; }
     .loinc { font-family: monospace; font-size: 10px; color: #6b7280; }
     .muted { color: #888; font-size: 12px; }
     .footer { text-align: right; color: #999; margin-top: 30px; font-size: 11px; }
@@ -3219,6 +3232,39 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                                 <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-purple-400" />
                               </div>
                             </button>
+
+                          {/* Barcode παραπεμπτικού (έξω από το κλικαμπλ card — όχι nested buttons) */}
+                          <div className="mt-1.5 flex flex-wrap items-center gap-2 pl-11 text-xs">
+                            <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 px-1.5 py-0.5 font-medium text-sky-700 ring-1 ring-inset ring-sky-100">
+                              <Barcode className="w-3 h-3" />
+                              Barcode παραπεμπτικού
+                            </span>
+                            <code className="font-mono text-[11px] font-semibold text-gray-700">
+                              {referral.barcode || referral.id}
+                            </code>
+                            {!referral.barcode && (
+                              <span className="text-[10px] text-amber-600">(από κωδικό)</span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => void navigator.clipboard?.writeText(referral.barcode || referral.id)}
+                              className="p-1 text-gray-300 transition-colors hover:text-primary-500"
+                              title="Αντιγραφή barcode"
+                            >
+                              <FileText className="w-3 h-3" />
+                            </button>
+                            <span className="text-gray-300">·</span>
+                            <span className="text-[11px] text-gray-500">Κωδικός (host query):</span>
+                            <code className="font-mono text-[11px] text-gray-700">{referral.id}</code>
+                            <button
+                              type="button"
+                              onClick={() => void navigator.clipboard?.writeText(referral.id)}
+                              className="p-1 text-gray-300 transition-colors hover:text-primary-500"
+                              title="Αντιγραφή κωδικού"
+                            >
+                              <FileText className="w-3 h-3" />
+                            </button>
+                          </div>
 
                         {/* ── CLOSING: No inline expanded exams - they are in the modal ── */}
                       </div>
