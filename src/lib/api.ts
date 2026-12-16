@@ -46,6 +46,36 @@ async function fetchAPI<T>(endpoint: string, options?: RequestInit): Promise<T> 
   return res.json();
 }
 
+/** Headers αυθεντικοποίησης για raw fetch (multipart / binary) */
+async function authHeaders(): Promise<Record<string, string>> {
+  const headers: Record<string, string> = {};
+  if (_getToken) {
+    const token = await _getToken();
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
+}
+
+async function throwApiError(res: Response): Promise<never> {
+  const error = await res.json().catch(() => ({ error: 'Σφάλμα δικτύου' }));
+  const err = new Error(error.error || error.message || `HTTP ${res.status}`) as Error & {
+    code?: string;
+    status?: number;
+  };
+  err.code = error.code;
+  err.status = res.status;
+  throw err;
+}
+
+export interface ReferralAttachment {
+  id: string;
+  referralId: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+}
+
 export const api = {
   // Auth
   login: (email: string, password: string) =>
@@ -296,6 +326,38 @@ export const api = {
 
   deleteReferral: (id: string) =>
     fetchAPI<any>(`/referrals/${id}`, { method: 'DELETE' }),
+
+  // Referral attachments (PDF)
+  getReferralAttachments: (referralId: string) =>
+    fetchAPI<{ attachments: ReferralAttachment[] }>(
+      `/referrals/${encodeURIComponent(referralId)}/attachments`
+    ),
+
+  uploadReferralAttachment: async (referralId: string, file: File) => {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    const res = await fetch(
+      `${API_BASE}/referrals/${encodeURIComponent(referralId)}/attachments`,
+      { method: 'POST', headers: await authHeaders(), body: form }
+    );
+    if (!res.ok) await throwApiError(res);
+    return res.json() as Promise<{ message: string; attachment: ReferralAttachment }>;
+  },
+
+  fetchReferralAttachmentBlob: async (referralId: string, attachmentId: string) => {
+    const res = await fetch(
+      `${API_BASE}/referrals/${encodeURIComponent(referralId)}/attachments/${encodeURIComponent(attachmentId)}`,
+      { headers: await authHeaders() }
+    );
+    if (!res.ok) await throwApiError(res);
+    return res.blob();
+  },
+
+  deleteReferralAttachment: (referralId: string, attachmentId: string) =>
+    fetchAPI<{ message: string }>(
+      `/referrals/${encodeURIComponent(referralId)}/attachments/${encodeURIComponent(attachmentId)}`,
+      { method: 'DELETE' }
+    ),
 
   // Exams
   getExams: (referralId?: string, visitId?: string, patientId?: string) => {

@@ -2,11 +2,13 @@
 
 import { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Plus, Loader2, User, Calendar, Trash2, AlertCircle, Search, Pencil, Save, X, ClipboardList, Stethoscope, Filter, FileText, ChevronDown, ChevronRight, Building2, Beaker, Printer, FileSearch, CheckCircle2, Send, Barcode, RotateCcw, RefreshCw } from 'lucide-react';
-import { api, type PatientReferralSearch, type DispenseSearchResult, type ReferenceCenter, type LabProfileResponse, IMPORT_VISIT_REASON_LABEL } from '@/lib/api';
+import { Plus, Loader2, User, Calendar, Trash2, AlertCircle, Search, Pencil, Save, X, ClipboardList, Stethoscope, Filter, FileText, ChevronDown, ChevronRight, Building2, Beaker, Printer, FileSearch, CheckCircle2, Send, Barcode, RotateCcw, RefreshCw, Paperclip, Eye, Upload } from 'lucide-react';
+import { api, type PatientReferralSearch, type DispenseSearchResult, type ReferenceCenter, type LabProfileResponse, type ReferralAttachment, IMPORT_VISIT_REASON_LABEL } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import JsBarcode from 'jsbarcode';
 import { EXAM_CATEGORY_LABELS_EL } from '@/lib/exam-categories';
+import { openPrintDocument } from '@/lib/print-document';
+import PdfPreviewModal from '@/components/pdf-preview-modal';
 
 interface Patient {
   id: string;
@@ -165,56 +167,11 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
-/**
- * Εκτυπώνει HTML μέσω κρυφού iframe (χωρίς popup). Το popup μπορεί να μπλοκάρεται
- * από τον ενσωματωμένο browser/blocker, οπότε το iframe είναι η κύρια μέθοδος.
- */
-function openPrintDocument(content: string): void {
-  const existing = document.getElementById('medilab-print-frame');
-  if (existing) existing.remove();
-
-  const iframe = document.createElement('iframe');
-  iframe.id = 'medilab-print-frame';
-  iframe.setAttribute('aria-hidden', 'true');
-  iframe.style.position = 'fixed';
-  iframe.style.right = '0';
-  iframe.style.bottom = '0';
-  iframe.style.width = '1px';
-  iframe.style.height = '1px';
-  iframe.style.border = 'none';
-  iframe.style.opacity = '0';
-  iframe.style.pointerEvents = 'none';
-  document.body.appendChild(iframe);
-
-  const doc = iframe.contentDocument || iframe.contentWindow?.document;
-  if (!doc) {
-    iframe.remove();
-    window.alert('Δεν ήταν δυνατή η προετοιμασία της εκτύπωσης. Δοκιμάστε ξανά.');
-    return;
-  }
-
-  doc.open();
-  doc.write(content);
-  doc.close();
-
-  let done = false;
-  const doPrint = () => {
-    if (done) return;
-    done = true;
-    try {
-      iframe.contentWindow?.focus();
-      iframe.contentWindow?.print();
-    } catch {
-      window.alert('Η εκτύπωση δεν υποστηρίζεται από τον browser. Ανοίξτε την εφαρμογή σε εξωτερικό browser.');
-    } finally {
-      setTimeout(() => {
-        try { iframe.remove(); } catch (_) {}
-      }, 60000);
-    }
-  };
-
-  iframe.onload = () => setTimeout(doPrint, 150);
-  setTimeout(doPrint, 600);
+function formatBytes(bytes: number): string {
+  const n = Number(bytes) || 0;
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 const visitStatusLabels: Record<string, string> = {
@@ -361,6 +318,20 @@ function VisitsPageContent() {
   const [modalReferralId, setModalReferralId] = useState<string | null>(null);  const [showExamFormForReferral, setShowExamFormForReferral] = useState<string | null>(null);
   const [printPreview, setPrintPreview] = useState<{ title: string; html: string } | null>(null);
   const printFrameRef = useRef<HTMLIFrameElement | null>(null);
+
+  // ── Επισυναπτόμενα παραπεμπτικού (PDF) ──
+  const [attachmentsByReferral, setAttachmentsByReferral] = useState<Record<string, ReferralAttachment[]>>({});
+  const [attachmentsLoading, setAttachmentsLoading] = useState(false);
+  const [uploadingAttachment, setUploadingAttachment] = useState(false);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
+  const [pdfPreview, setPdfPreview] = useState<{
+    referralId: string;
+    attachmentId: string;
+    fileName: string;
+    url: string;
+    autoPrint?: boolean;
+  } | null>(null);
+  const pdfPreviewUrlRef = useRef<string | null>(null);
 
   // Exam create form
   const [examName, setExamName] = useState('');
@@ -1441,6 +1412,137 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
       cancelled = true;
     };
   }, [modalReferralId, referrals]);
+
+  // Φόρτωση επισυναπτόμενων όταν ανοίγει παραπεμπτικό
+  useEffect(() => {
+    if (!modalReferralId) return;
+    const referralId = modalReferralId;
+    let cancelled = false;
+    setAttachmentError(null);
+    setAttachmentsLoading(true);
+    api
+      .getReferralAttachments(referralId)
+      .then(res => {
+        if (cancelled) return;
+        setAttachmentsByReferral(prev => ({ ...prev, [referralId]: res.attachments || [] }));
+      })
+      .catch(() => {
+        /* ignore initial load errors */
+      })
+      .finally(() => {
+        if (!cancelled) setAttachmentsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [modalReferralId]);
+
+  const closePdfPreview = () => {
+    if (pdfPreviewUrlRef.current) {
+      try { URL.revokeObjectURL(pdfPreviewUrlRef.current); } catch (_) {}
+      pdfPreviewUrlRef.current = null;
+    }
+    setPdfPreview(null);
+  };
+
+  // Καθαρισμός blob URL όταν κλείνει η σελίδα
+  useEffect(() => {
+    return () => {
+      if (pdfPreviewUrlRef.current) {
+        try { URL.revokeObjectURL(pdfPreviewUrlRef.current); } catch (_) {}
+      }
+    };
+  }, []);
+
+  const handleUploadAttachment = async (referral: Referral, file: File | null | undefined) => {
+    if (!file) return;
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    if (!isPdf) {
+      setAttachmentError('Επιτρέπονται μόνο αρχεία PDF');
+      return;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      setAttachmentError('Το αρχείο υπερβαίνει το μέγιστο μέγεθος (20MB)');
+      return;
+    }
+
+    setUploadingAttachment(true);
+    setAttachmentError(null);
+    try {
+      const res = await api.uploadReferralAttachment(referral.id, file);
+      setAttachmentsByReferral(prev => ({
+        ...prev,
+        [referral.id]: [res.attachment, ...(prev[referral.id] || [])],
+      }));
+    } catch (err: any) {
+      setAttachmentError(err?.message || 'Σφάλμα ανεβάσματος αρχείου');
+    } finally {
+      setUploadingAttachment(false);
+    }
+  };
+
+  const handleViewAttachment = async (referral: Referral, attachment: ReferralAttachment) => {
+    setAttachmentError(null);
+    try {
+      const blob = await api.fetchReferralAttachmentBlob(referral.id, attachment.id);
+      const url = URL.createObjectURL(
+        blob.type ? blob : new Blob([blob], { type: 'application/pdf' })
+      );
+      if (pdfPreviewUrlRef.current) {
+        try { URL.revokeObjectURL(pdfPreviewUrlRef.current); } catch (_) {}
+      }
+      pdfPreviewUrlRef.current = url;
+      setPdfPreview({
+        referralId: referral.id,
+        attachmentId: attachment.id,
+        fileName: attachment.fileName,
+        url,
+        autoPrint: false,
+      });
+    } catch (err: any) {
+      setAttachmentError(err?.message || 'Σφάλμα φόρτωσης επισυναπτόμενου');
+    }
+  };
+
+  const handlePrintAttachment = async (referral: Referral, attachment: ReferralAttachment) => {
+    setAttachmentError(null);
+    try {
+      const blob = await api.fetchReferralAttachmentBlob(referral.id, attachment.id);
+      const url = URL.createObjectURL(
+        blob.type ? blob : new Blob([blob], { type: 'application/pdf' })
+      );
+      if (pdfPreviewUrlRef.current) {
+        try { URL.revokeObjectURL(pdfPreviewUrlRef.current); } catch (_) {}
+      }
+      pdfPreviewUrlRef.current = url;
+      // Ανοίγει ο viewer με pdf.js και ξεκινά αυτόματα η εκτύπωση των rendered σελίδων.
+      setPdfPreview({
+        referralId: referral.id,
+        attachmentId: attachment.id,
+        fileName: attachment.fileName,
+        url,
+        autoPrint: true,
+      });
+    } catch (err: any) {
+      setAttachmentError(err?.message || 'Σφάλμα φόρτωσης επισυναπτόμενου');
+    }
+  };
+
+  const handleDeleteAttachment = async (referral: Referral, attachment: ReferralAttachment) => {
+    const ok = window.confirm(`Διαγραφή του αρχείου «${attachment.fileName}»;`);
+    if (!ok) return;
+    setAttachmentError(null);
+    try {
+      await api.deleteReferralAttachment(referral.id, attachment.id);
+      setAttachmentsByReferral(prev => ({
+        ...prev,
+        [referral.id]: (prev[referral.id] || []).filter(a => a.id !== attachment.id),
+      }));
+      if (pdfPreview && pdfPreview.attachmentId === attachment.id) closePdfPreview();
+    } catch (err: any) {
+      setAttachmentError(err?.message || 'Σφάλμα διαγραφής επισυναπτόμενου');
+    }
+  };
 
   const requestSubmitResults = async (referral: Referral, alreadySubmitted: boolean) => {
     if (alreadySubmitted) {
@@ -3295,6 +3397,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
         const referral = referrals.find(r => r.id === modalReferralId);
         if (!referral) return null;
         const refExams = examsByReferral[referral.id] || [];
+        const refAttachments = attachmentsByReferral[referral.id] || [];
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => { setModalReferralId(null); cancelEditReferral(); cancelEditExam(); }}>
             <div className="bg-white rounded-xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col" onClick={e => e.stopPropagation()}>
@@ -3563,6 +3666,114 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
 
                 {/* Divider */}
                 <div className="border-t border-gray-200" />
+
+                {/* ── Επισυναπτόμενα (PDF) ── */}
+                <div
+                  className="p-3 rounded-lg border border-gray-200 bg-gray-50 space-y-2"
+                  data-testid="referral-attachments"
+                >
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h4 className="text-sm font-semibold text-gray-900 flex items-center gap-2">
+                      <Paperclip className="w-4 h-4 text-gray-500" />
+                      Επισυναπτόμενα (PDF) ({refAttachments.length})
+                    </h4>
+                    <label
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
+                        uploadingAttachment
+                          ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                          : 'bg-primary-600 text-white hover:bg-primary-700 cursor-pointer'
+                      }`}
+                      title="Επισύναψη PDF στο παραπεμπτικό"
+                    >
+                      {uploadingAttachment ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="w-3.5 h-3.5" />
+                      )}
+                      {uploadingAttachment ? 'Ανέβασμα…' : 'Ανέβασμα PDF'}
+                      <input
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        className="hidden"
+                        disabled={uploadingAttachment}
+                        data-testid={`attachment-input-${referral.id}`}
+                        onChange={async e => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          await handleUploadAttachment(referral, file);
+                        }}
+                      />
+                    </label>
+                  </div>
+
+                  {attachmentError && (
+                    <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded p-2 flex items-center gap-1.5">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {attachmentError}
+                    </p>
+                  )}
+
+                  {attachmentsLoading ? (
+                    <p className="text-xs text-gray-500 flex items-center gap-1">
+                      <Loader2 className="w-3 h-3 animate-spin" /> Φόρτωση επισυναπτόμενων…
+                    </p>
+                  ) : refAttachments.length === 0 ? (
+                    <p className="text-xs text-gray-400">
+                      Δεν υπάρχουν επισυναπτόμενα. Ανεβάστε ένα PDF για προβολή και εκτύπωση.
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-gray-200 bg-white rounded-lg border border-gray-200">
+                      {refAttachments.map(att => (
+                        <li
+                          key={att.id}
+                          className="flex items-center justify-between gap-2 px-3 py-2"
+                          data-testid={`attachment-row-${att.id}`}
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <FileText className="w-4 h-4 text-red-500 shrink-0" />
+                            <div className="min-w-0">
+                              <p className="text-xs font-medium text-gray-800 truncate">
+                                {att.fileName}
+                              </p>
+                              <p className="text-[11px] text-gray-400">
+                                {formatBytes(att.sizeBytes)} ·{' '}
+                                {new Date(att.createdAt).toLocaleString('el-GR')}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleViewAttachment(referral, att)}
+                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-primary-700 bg-primary-50 hover:bg-primary-100 rounded transition-colors"
+                              title="Προβολή PDF"
+                              data-testid={`attachment-view-${att.id}`}
+                            >
+                              <Eye className="w-3.5 h-3.5" /> Προβολή
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handlePrintAttachment(referral, att)}
+                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-white bg-gray-700 hover:bg-gray-800 rounded transition-colors"
+                              title="Εκτύπωση PDF"
+                              data-testid={`attachment-print-${att.id}`}
+                            >
+                              <Printer className="w-3.5 h-3.5" /> Εκτύπωση
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteAttachment(referral, att)}
+                              className="p-1 text-red-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
+                              title="Διαγραφή επισυναπτόμενου"
+                              data-testid={`attachment-delete-${att.id}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
 
                 {/* ── Αποστολή σε Κέντρο Αναφοράς ── */}
                 {centerPanelFor === referral.id && (
@@ -4461,6 +4672,16 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
             </div>
           </div>
         </div>
+      )}
+
+      {/* ── Προβολή επισυναπτόμενου PDF ── */}
+      {pdfPreview && (
+        <PdfPreviewModal
+          url={pdfPreview.url}
+          fileName={pdfPreview.fileName}
+          autoPrint={Boolean(pdfPreview.autoPrint)}
+          onClose={closePdfPreview}
+        />
       )}
 
       {/* ── Προεπισκόπηση εκτύπωσης παραπεμπτικού ── */}

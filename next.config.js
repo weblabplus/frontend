@@ -24,4 +24,11 @@ if (!effectiveApiUrl) effectiveApiUrl = LOCAL_API_URL;
 
 module.exports = {
   env: { NEXT_PUBLIC_API_URL: effectiveApiUrl },
+  webpack: config => {
+    // Το pdfjs-dist έχει προαιρετικό native dependency «canvas» (μόνο Node).
+    // Στον browser χρησιμοποιείται canvas του DOM, οπότε το απενεργοποιούμε.
+    config.resolve.alias = { ...(config.resolve.alias || {}), canvas: false };
+    config.resolve.fallback = { ...(config.resolve.fallback || {}), canvas: false };
+    return config;
+  },
 };
