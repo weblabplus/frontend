@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n-core';
 /**
  * Βοηθητικές συναρτήσεις εκτύπωσης (HTML / PDF blob) μέσω κρυφού iframe.
  * Το popup μπορεί να μπλοκάρεται από τον ενσωματωμένο browser/blocker,
@@ -25,7 +26,7 @@ export function openPrintDocument(content: string): void {
   const doc = iframe.contentDocument || iframe.contentWindow?.document;
   if (!doc) {
     iframe.remove();
-    window.alert('Δεν ήταν δυνατή η προετοιμασία της εκτύπωσης. Δοκιμάστε ξανά.');
+    window.alert(t("Δεν ήταν δυνατή η προετοιμασία της εκτύπωσης. Δοκιμάστε ξανά."));
     return;
   }
 
@@ -41,7 +42,7 @@ export function openPrintDocument(content: string): void {
       iframe.contentWindow?.focus();
       iframe.contentWindow?.print();
     } catch {
-      window.alert('Η εκτύπωση δεν υποστηρίζεται από τον browser. Ανοίξτε την εφαρμογή σε εξωτερικό browser.');
+      window.alert(t("Η εκτύπωση δεν υποστηρίζεται από τον browser. Ανοίξτε την εφαρμογή σε εξωτερικό browser."));
     } finally {
       setTimeout(() => {
         try { iframe.remove(); } catch (_) {}
@@ -84,7 +85,7 @@ export function printPdfBlobUrl(url: string): void {
       iframe.contentWindow?.print();
     } catch {
       window.alert(
-        'Η αυτόματη εκτύπωση PDF δεν υποστηρίζεται από τον browser — χρησιμοποιήστε το κουμπί εκτύπωσης της προβολής.'
+        t("Η αυτόματη εκτύπωση PDF δεν υποστηρίζεται από τον browser — χρησιμοποιήστε το κουμπί εκτύπωσης της προβολής.")
       );
     } finally {
       setTimeout(() => {

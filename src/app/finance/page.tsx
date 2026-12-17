@@ -1,5 +1,7 @@
 ﻿'use client';
 
+import { t, trMap, dateLocale } from '@/lib/i18n';
+
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -72,30 +74,30 @@ interface ReferralOption {
   referralDate?: string;
 }
 
-const PARTY_TYPE_LABELS: Record<FinancePartyType, string> = {
+const PARTY_TYPE_LABELS: Record<FinancePartyType, string> = trMap({
   reference_center: 'Κέντρο αναφοράς',
   payer: 'Φορέας',
   patient: 'Ασθενής',
-};
+});
 
 const PARTY_TYPE_BADGES: Record<FinancePartyType, string> = {
-  reference_center: 'bg-blue-100 text-blue-700',
-  payer: 'bg-purple-100 text-purple-700',
-  patient: 'bg-emerald-100 text-emerald-700',
+  reference_center: 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300',
+  payer: 'bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300',
+  patient: 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300',
 };
 
-const STATUS_LABELS: Record<FinanceEntryStatus, string> = {
+const STATUS_LABELS: Record<FinanceEntryStatus, string> = trMap({
   pending: 'Εκκρεμεί',
   partial: 'Μερική εξόφληση',
   settled: 'Εξοφλημένο',
   cancelled: 'Ακυρωμένο',
-};
+});
 
 const STATUS_COLORS: Record<FinanceEntryStatus, string> = {
-  pending: 'bg-yellow-100 text-yellow-700',
-  partial: 'bg-amber-100 text-amber-800',
-  settled: 'bg-green-100 text-green-700',
-  cancelled: 'bg-gray-200 text-gray-600',
+  pending: 'bg-yellow-100 dark:bg-yellow-900/40 text-yellow-700 dark:text-yellow-300',
+  partial: 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200',
+  settled: 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300',
+  cancelled: 'bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300',
 };
 
 const PAYERS = [
@@ -124,7 +126,7 @@ const formatMoney = (value: number) =>
 const formatDate = (value?: string) => {
   if (!value) return '—';
   const date = value.length === 10 ? new Date(`${value}T00:00:00`) : new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('el-GR');
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(dateLocale());
 };
 
 const patientLabel = (patient?: PatientOption) =>
@@ -243,7 +245,7 @@ export default function FinancePage() {
       });
       setPage(res.page || targetPage);
     } catch (err: any) {
-      setError(err?.message || 'Σφάλμα φόρτωσης ταμείου');
+      setError(err?.message || t("Σφάλμα φόρτωσης ταμείου"));
     } finally {
       setListLoading(false);
     }
@@ -266,7 +268,7 @@ export default function FinancePage() {
       setReferrals(referralsRes.referrals || []);
       setYears(yearsRes.years || []);
     } catch (err: any) {
-      setError(err?.message || 'Σφάλμα φόρτωσης ταμείου');
+      setError(err?.message || t("Σφάλμα φόρτωσης ταμείου"));
     } finally {
       setLoading(false);
     }
@@ -303,7 +305,7 @@ export default function FinancePage() {
         }
       } catch (err: any) {
         // Εμφανίζουμε διακριτικό μήνυμα στο UI (η λίστα φορτώνει κανονικά)
-        setSyncError(err?.message || 'Σφάλμα αυτόματου συγχρονισμού με τα κέντρα αναφοράς');
+        setSyncError(err?.message || t("Σφάλμα αυτόματου συγχρονισμού με τα κέντρα αναφοράς"));
         console.warn('Auto finance sync failed:', err?.message || err);
       } finally {
         setSyncing(false);
@@ -355,7 +357,7 @@ export default function FinancePage() {
     if (stripeStatus === 'cancel') {
       setStripeNotice({
         tone: 'error',
-        message: 'Η πληρωμή με Stripe ακυρώθηκε — δεν έγινε χρέωση.',
+        message: t("Η πληρωμή με Stripe ακυρώθηκε — δεν έγινε χρέωση."),
       });
       return;
     }
@@ -363,7 +365,7 @@ export default function FinancePage() {
     if (!sessionId || !entryId) {
       setStripeNotice({
         tone: 'error',
-        message: 'Η επιστροφή από το Stripe δεν περιέχει session_id.',
+        message: t("Η επιστροφή από το Stripe δεν περιέχει session_id."),
       });
       return;
     }
@@ -378,15 +380,15 @@ export default function FinancePage() {
         setStripeNotice({
           tone: 'success',
           message: res.alreadyApplied
-            ? 'Η πληρωμή Stripe είχε ήδη καταχωρηθεί.'
-            : 'Η πληρωμή Stripe καταχωρήθηκε στην κίνηση ταμείου.',
+            ? t("Η πληρωμή Stripe είχε ήδη καταχωρηθεί.")
+            : t("Η πληρωμή Stripe καταχωρήθηκε στην κίνηση ταμείου."),
           ...(link ? { link } : {}),
         });
         await refreshAll();
       } catch (err: any) {
         setStripeNotice({
           tone: 'error',
-          message: err?.message || 'Δεν ήταν δυνατή η επαλήθευση της πληρωμής Stripe.',
+          message: err?.message || t("Δεν ήταν δυνατή η επαλήθευση της πληρωμής Stripe."),
         });
       }
     })();
@@ -404,7 +406,7 @@ export default function FinancePage() {
       setSyncMessage(result.message);
       setSyncDetails(result.results || []);
     } catch (err: any) {
-      setSyncError(err?.message || 'Σφάλμα συγχρονισμού με τα κέντρα αναφοράς');
+      setSyncError(err?.message || t("Σφάλμα συγχρονισμού με τα κέντρα αναφοράς"));
     } finally {
       // Τα υπάρχοντα δεδομένα παραμένουν διαθέσιμα ακόμη και σε αποτυχία sync
       await refreshAll({ resetPage: true });
@@ -532,7 +534,7 @@ export default function FinancePage() {
     }
     if (!description) {
       setDescription(
-        `Παραπεμπτικό ${referral.barcode || referral.id}` +
+        `${t("Παραπεμπτικό")} ${referral.barcode || referral.id}` +
           (referral.specialty ? ` — ${referral.specialty}` : '')
       );
     }
@@ -544,15 +546,15 @@ export default function FinancePage() {
 
     const amountNumber = Number(String(amount).replace(',', '.'));
     if (!Number.isFinite(amountNumber) || amountNumber <= 0) {
-      setFormError('Συμπληρώστε έγκυρο ποσό μεγαλύτερο από μηδέν.');
+      setFormError(t("Συμπληρώστε έγκυρο ποσό μεγαλύτερο από μηδέν."));
       return;
     }
     if (partyType === 'payer' && !partyName.trim()) {
-      setFormError('Συμπληρώστε την επωνυμία του φορέα.');
+      setFormError(t("Συμπληρώστε την επωνυμία του φορέα."));
       return;
     }
     if (partyType !== 'payer' && !partyId && !partyName.trim()) {
-      setFormError(partyType === 'reference_center' ? 'Επιλέξτε κέντρο αναφοράς.' : 'Επιλέξτε ασθενή.');
+      setFormError(partyType === 'reference_center' ? t("Επιλέξτε κέντρο αναφοράς.") : t("Επιλέξτε ασθενή."));
       return;
     }
 
@@ -581,7 +583,7 @@ export default function FinancePage() {
       resetForm();
       setShowForm(false);
     } catch (err: any) {
-      setFormError(err?.message || 'Σφάλμα καταχώρησης');
+      setFormError(err?.message || t("Σφάλμα καταχώρησης"));
     } finally {
       setCreating(false);
     }
@@ -603,7 +605,7 @@ export default function FinancePage() {
     setPaymentError(null);
     const amountNumber = Number(String(payAmount).replace(',', '.'));
     if (!Number.isFinite(amountNumber) || amountNumber <= 0) {
-      setPaymentError('Συμπληρώστε έγκυρο ποσό.');
+      setPaymentError(t("Συμπληρώστε έγκυρο ποσό."));
       return;
     }
 
@@ -617,7 +619,7 @@ export default function FinancePage() {
       await refreshAll();
       setPayAmount('');
     } catch (err: any) {
-      setPaymentError(err?.message || 'Σφάλμα καταχώρησης πληρωμής');
+      setPaymentError(err?.message || t("Σφάλμα καταχώρησης πληρωμής"));
     } finally {
       setPaymentSaving(false);
     }
@@ -639,32 +641,32 @@ export default function FinancePage() {
 
     const amountNumber = amount ?? Number(String(payAmount).replace(',', '.'));
     if (!Number.isFinite(amountNumber) || amountNumber <= 0) {
-      reportError('Συμπληρώστε έγκυρο ποσό.');
+      reportError(t("Συμπληρώστε έγκυρο ποσό."));
       return;
     }
     if (amountNumber < stripeMinAmount) {
-      reportError(`Το ελάχιστο ποσό πληρωμής με κάρτα είναι ${formatMoney(stripeMinAmount)}.`);
+      reportError(`${t("Το ελάχιστο ποσό πληρωμής με κάρτα είναι")} ${formatMoney(stripeMinAmount)}.`);
       return;
     }
 
     setStripeRedirectingId(entry.id);
     try {
       const res = await api.createFinanceStripeCheckout(entry.id, amountNumber);
-      if (!res.url) throw new Error('Το Stripe δεν επέστρεψε σελίδα πληρωμής.');
+      if (!res.url) throw new Error(t("Το Stripe δεν επέστρεψε σελίδα πληρωμής."));
       window.location.href = res.url;
     } catch (err: any) {
-      reportError(err?.message || 'Σφάλμα δημιουργίας πληρωμής Stripe');
+      reportError(err?.message || t("Σφάλμα δημιουργίας πληρωμής Stripe"));
       setStripeRedirectingId(null);
     }
   };
 
   const handleDeletePayment = async (entry: FinanceEntry, paymentId: string) => {
-    if (!window.confirm('Να ακυρωθεί η καταχώρηση εξόφλησης;')) return;
+    if (!window.confirm(t("Να ακυρωθεί η καταχώρηση εξόφλησης;"))) return;
     try {
       await api.deleteFinancePayment(entry.id, paymentId);
       await refreshAll();
     } catch (err: any) {
-      setError(err?.message || 'Σφάλμα διαγραφής πληρωμής');
+      setError(err?.message || t("Σφάλμα διαγραφής πληρωμής"));
     }
   };
 
@@ -675,40 +677,40 @@ export default function FinancePage() {
       });
       await refreshAll();
     } catch (err: any) {
-      setError(err?.message || 'Σφάλμα ενημέρωσης κατάστασης');
+      setError(err?.message || t("Σφάλμα ενημέρωσης κατάστασης"));
     }
   };
 
   const handleDelete = async (entry: FinanceEntry) => {
-    if (!window.confirm(`Να διαγραφεί η κίνηση «${entry.partyName}»;`)) return;
+    if (!window.confirm(`${t("Να διαγραφεί η κίνηση «")}${entry.partyName}»;`)) return;
     try {
       await api.deleteFinanceEntry(entry.id);
       await refreshAll();
     } catch (err: any) {
-      setError(err?.message || 'Σφάλμα διαγραφής');
+      setError(err?.message || t("Σφάλμα διαγραφής"));
     }
   };
 
   const exportCsv = (rowsToExport: FinanceEntry[], year: string) => {
     const header = [
-      'Ημερομηνία',
-      'Τύπος',
-      'Αντισυμβαλλόμενος',
-      'Κατηγορία',
-      'Ασθενής',
-      'Παραπεμπτικό',
-      'Περιγραφή',
-      'Ποσό',
-      'Εξοφλημένο',
-      'Υπόλοιπο',
-      'Λήξη',
-      'Κατάσταση',
-      'Πηγή',
-      'Αρ. παραστατικού',
+      t("Ημερομηνία"),
+      t("Τύπος"),
+      t("Αντισυμβαλλόμενος"),
+      t("Κατηγορία"),
+      t("Ασθενής"),
+      t("Παραπεμπτικό"),
+      t("Περιγραφή"),
+      t("Ποσό"),
+      t("Εξοφλημένο"),
+      t("Υπόλοιπο"),
+      t("Λήξη"),
+      t("Κατάσταση"),
+      t("Πηγή"),
+      t("Αρ. παραστατικού"),
     ];
     const rows = rowsToExport.map(entry => [
       formatDate(entry.issueDate),
-      entry.direction === 'debt' ? 'Οφειλή' : 'Απαίτηση',
+      entry.direction === 'debt' ? t("Οφειλή") : t("Απαίτηση"),
       entry.partyName,
       PARTY_TYPE_LABELS[entry.partyType],
       entry.patientName || '',
@@ -757,7 +759,7 @@ export default function FinancePage() {
     `;
 
     const html = `<!DOCTYPE html><html lang="el"><head><meta charset="utf-8" />
-      <title>Ταμείο${printPreview?.year ? ` ${printPreview.year}` : ''}</title>
+      <title>${t("Ταμείο")}${printPreview?.year ? ` ${printPreview.year}` : ''}</title>
       <style>${styles}</style></head><body>${area.innerHTML}</body></html>`;
 
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
@@ -789,14 +791,14 @@ export default function FinancePage() {
       const rows = await fetchEntriesForYear(exportYear);
       if (rows.length === 0) {
         setExportDialogOpen(false);
-        setError(`Δεν υπάρχουν κινήσεις για το έτος ${exportYear || '—'}`);
+        setError(`${t("Δεν υπάρχουν κινήσεις για το έτος")} ${exportYear || '—'}`);
         return;
       }
       if (action === 'csv') exportCsv(rows, exportYear);
       else setPrintPreview({ rows, year: exportYear });
       setExportDialogOpen(false);
     } catch (err: any) {
-      setError(err?.message || 'Σφάλμα φόρτωσης κινήσεων για εξαγωγή');
+      setError(err?.message || t("Σφάλμα φόρτωσης κινήσεων για εξαγωγή"));
     } finally {
       setExporting(false);
     }
@@ -822,34 +824,31 @@ export default function FinancePage() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <Wallet className="w-6 h-6 text-primary-600" />
-            Ταμείο
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Οφειλές προς κέντρα αναφοράς και φορείς, καθώς και απαιτήσεις από ασθενείς.
-          </p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
+            <Wallet className="w-6 h-6 text-primary-600 dark:text-primary-400" />
+            {t("Ταμείο")}</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+            {t("Οφειλές προς κέντρα αναφοράς και φορείς, καθώς και απαιτήσεις από ασθενείς.")}</p>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={handleSync}
             disabled={loading || syncing}
-            className="flex items-center gap-2 bg-white border border-gray-300 text-gray-700 px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium disabled:opacity-50"
-            title="Συγχρονισμός παραστατικών με τα κέντρα αναφοράς και τους φορείς"
+            className="flex items-center gap-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 px-3 py-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors text-sm font-medium disabled:opacity-50"
+            title={t("Συγχρονισμός παραστατικών με τα κέντρα αναφοράς και τους φορείς")}
           >
             <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
-            {syncing ? 'Συγχρονισμός...' : 'Ανανέωση'}
+            {syncing ? t("Συγχρονισμός...") : t("Ανανέωση")}
           </button>
           <div className="relative">
             <button
               onClick={() => setExportMenuOpen(open => !open)}
               disabled={entries.length === 0}
-              className="flex items-center gap-2 bg-white border border-gray-300 text-gray-700 px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium disabled:opacity-50"
-              title="Εκτύπωση ή εξαγωγή CSV ανά έτος"
+              className="flex items-center gap-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 px-3 py-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors text-sm font-medium disabled:opacity-50"
+              title={t("Εκτύπωση ή εξαγωγή CSV ανά έτος")}
             >
               <Download className="w-4 h-4" />
-              Εξαγωγή
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${exportMenuOpen ? 'rotate-180' : ''}`} />
+              {t("Εξαγωγή")}<ChevronDown className={`w-3.5 h-3.5 transition-transform ${exportMenuOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {exportMenuOpen && (
@@ -859,7 +858,7 @@ export default function FinancePage() {
                   onClick={() => setExportMenuOpen(false)}
                   aria-hidden="true"
                 />
-                <div className="absolute right-0 mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-20 py-1">
+                <div className="absolute right-0 mt-1 w-48 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-20 py-1">
                   <button
                     onClick={() => {
                       setExportAction('print');
@@ -867,11 +866,10 @@ export default function FinancePage() {
                       setExportMenuOpen(false);
                       setExportDialogOpen(true);
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50"
                   >
                     <Printer className="w-4 h-4 text-gray-400" />
-                    Εκτύπωση
-                  </button>
+                    {t("Εκτύπωση")}</button>
                   <button
                     onClick={() => {
                       setExportAction('csv');
@@ -879,11 +877,10 @@ export default function FinancePage() {
                       setExportMenuOpen(false);
                       setExportDialogOpen(true);
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50"
                   >
                     <FileText className="w-4 h-4 text-gray-400" />
-                    Εξαγωγή CSV
-                  </button>
+                    {t("Εξαγωγή CSV")}</button>
                 </div>
               </>
             )}
@@ -896,17 +893,17 @@ export default function FinancePage() {
             className="flex items-center gap-2 bg-primary-600 text-white px-4 py-2.5 rounded-lg hover:bg-primary-700 transition-colors font-medium text-sm shadow-sm"
           >
             <Plus className="w-4 h-4" />
-            {showForm ? 'Απόκρυψη φόρμας' : 'Νέα κίνηση'}
+            {showForm ? t("Απόκρυψη φόρμας") : t("Νέα κίνηση")}
           </button>
         </div>
       </div>
 
       {/* Error */}
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2 text-red-700 text-sm">
+        <div className="p-4 bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800 rounded-lg flex items-center gap-2 text-red-700 dark:text-red-300 text-sm">
           <AlertCircle className="w-4 h-4 shrink-0" />
           {error}
-          <button onClick={() => setError(null)} className="ml-auto text-red-400 hover:text-red-600">
+          <button onClick={() => setError(null)} className="ml-auto text-red-400 hover:text-red-600 dark:hover:text-red-400">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -917,8 +914,8 @@ export default function FinancePage() {
         <div
           className={`p-4 border rounded-lg flex items-start gap-2 text-sm ${
             stripeNotice.tone === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : 'bg-amber-50 border-amber-200 text-amber-800'
+              ? 'bg-emerald-50 dark:bg-emerald-900/25 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+              : 'bg-amber-50 dark:bg-amber-900/25 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200'
           }`}
         >
           {stripeNotice.tone === 'success' ? (
@@ -936,14 +933,13 @@ export default function FinancePage() {
                 className="ml-2 inline-flex items-center gap-1 font-medium underline underline-offset-2 hover:opacity-80"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-                Άνοιγμα απόδειξης Stripe
-              </a>
+                {t("Άνοιγμα απόδειξης Stripe")}</a>
             )}
           </span>
           <button
             onClick={() => setStripeNotice(null)}
             className="opacity-60 hover:opacity-100"
-            title="Κλείσιμο"
+            title={t("Κλείσιμο")}
           >
             <X className="w-4 h-4" />
           </button>
@@ -952,21 +948,21 @@ export default function FinancePage() {
 
       {/* Αποτέλεσμα συγχρονισμού */}
       {syncMessage && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-sm space-y-2">
+        <div className="p-4 bg-emerald-50 dark:bg-emerald-900/25 border border-emerald-200 dark:border-emerald-800 rounded-lg text-emerald-800 dark:text-emerald-200 text-sm space-y-2">
           <div className="flex items-start gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
             <div className="flex-1">
               <p className="font-medium">{syncMessage}</p>
               {syncDetails.length > 0 && (
-                <ul className="mt-1.5 space-y-0.5 text-xs text-emerald-700">
+                <ul className="mt-1.5 space-y-0.5 text-xs text-emerald-700 dark:text-emerald-300">
                   {syncDetails.map(detail => (
                     <li key={detail.centerId}>
                       {detail.error
                         ? `${detail.centerName}: ${detail.error}`
-                        : `${detail.centerName}: ${detail.fetched} παραστατικά (${detail.created} νέα · ${detail.updated} ενημερώσεις · ${detail.skipped} χωρίς ποσό) · ${detail.from} → ${detail.to}`}
+                        : `${detail.centerName}: ${detail.fetched} ${t("παραστατικά (")}${detail.created} ${t("νέα ·")} ${detail.updated} ${t("ενημερώσεις ·")} ${detail.skipped} ${t("χωρίς ποσό) ·")} ${detail.from} → ${detail.to}`}
                       {detail.errors.length > 0 && (
-                        <span className="block text-amber-700">
-                          {detail.errors.length} γραμμές με σφάλμα: {detail.errors.slice(0, 3).join(' | ')}
+                        <span className="block text-amber-700 dark:text-amber-300">
+                          {detail.errors.length}  {t("γραμμές με σφάλμα:")} {detail.errors.slice(0, 3).join(' | ')}
                           {detail.errors.length > 3 ? '…' : ''}
                         </span>
                       )}
@@ -980,8 +976,8 @@ export default function FinancePage() {
                 setSyncMessage(null);
                 setSyncDetails([]);
               }}
-              className="text-emerald-500 hover:text-emerald-700"
-              title="Κλείσιμο"
+              className="text-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-300"
+              title={t("Κλείσιμο")}
             >
               <X className="w-4 h-4" />
             </button>
@@ -991,19 +987,18 @@ export default function FinancePage() {
 
       {/* Σφάλμα συγχρονισμού με κέντρο */}
       {syncError && (
-        <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2 text-amber-800 text-sm">
+        <div className="p-4 bg-amber-50 dark:bg-amber-900/25 border border-amber-200 dark:border-amber-800 rounded-lg flex items-start gap-2 text-amber-800 dark:text-amber-200 text-sm">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <div className="flex-1">
-            <p className="font-medium">Ο συγχρονισμός με το κέντρο δεν ολοκληρώθηκε</p>
+            <p className="font-medium">{t("Ο συγχρονισμός με το κέντρο δεν ολοκληρώθηκε")}</p>
             <p className="text-xs mt-0.5">{syncError}</p>
-            <p className="text-xs mt-1 text-amber-700">
-              Οι κινήσεις που υπάρχουν εμφανίζονται κανονικά. Δοκιμάστε ξανά αργότερα.
-            </p>
+            <p className="text-xs mt-1 text-amber-700 dark:text-amber-300">
+              {t("Οι κινήσεις που υπάρχουν εμφανίζονται κανονικά. Δοκιμάστε ξανά αργότερα.")}</p>
           </div>
           <button
             onClick={() => setSyncError(null)}
-            className="text-amber-500 hover:text-amber-700"
-            title="Κλείσιμο"
+            className="text-amber-500 hover:text-amber-700 dark:hover:text-amber-300"
+            title={t("Κλείσιμο")}
           >
             <X className="w-4 h-4" />
           </button>
@@ -1013,7 +1008,7 @@ export default function FinancePage() {
       {/* Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-4">
         <SummaryCard
-          title="Οφειλές σε κέντρα αναφοράς"
+          title={t("Οφειλές σε κέντρα αναφοράς")}
           value={formatMoney(
             hasApiOutstanding
               ? summary?.totals.centerOutstandingFromApi || 0
@@ -1021,41 +1016,41 @@ export default function FinancePage() {
           )}
           hint={
             hasApiOutstanding
-              ? `Υπόλοιπο κατά κέντρο (μετά από εξοφλήσεις) · ${centerDebts?.count || 0} κινήσεις`
-              : `${centerDebts?.count || 0} κινήσεις · σύνολο ${formatMoney(centerDebts?.amount || 0)}`
+              ? `${t("Υπόλοιπο κατά κέντρο (μετά από εξοφλήσεις) ·")} ${centerDebts?.count || 0} ${t("κινήσεις")}`
+              : `${centerDebts?.count || 0} ${t("κινήσεις · σύνολο")} ${formatMoney(centerDebts?.amount || 0)}`
           }
           icon={Building2}
           tone="blue"
         />
         <SummaryCard
-          title="Οφειλές προς φορείς"
+          title={t("Οφειλές προς φορείς")}
           value={formatMoney(payerDebts?.outstanding || 0)}
-          hint={`${payerDebts?.count || 0} κινήσεις · σύνολο ${formatMoney(payerDebts?.amount || 0)}`}
+          hint={`${payerDebts?.count || 0} ${t("κινήσεις · σύνολο")} ${formatMoney(payerDebts?.amount || 0)}`}
           icon={Landmark}
           tone="purple"
         />
         <SummaryCard
-          title="Απαιτήσεις από ασθενείς"
+          title={t("Απαιτήσεις από ασθενείς")}
           value={formatMoney(patientReceivables?.outstanding || 0)}
-          hint={`${patientReceivables?.count || 0} κινήσεις · σύνολο ${formatMoney(
+          hint={`${patientReceivables?.count || 0} ${t("κινήσεις · σύνολο")} ${formatMoney(
             patientReceivables?.amount || 0
           )}`}
           icon={User}
           tone="emerald"
         />
         <SummaryCard
-          title="Απαιτήσεις από φορείς"
+          title={t("Απαιτήσεις από φορείς")}
           value={formatMoney(payerReceivables?.outstanding || 0)}
-          hint={`${payerReceivables?.count || 0} κινήσεις · σύνολο ${formatMoney(
+          hint={`${payerReceivables?.count || 0} ${t("κινήσεις · σύνολο")} ${formatMoney(
             payerReceivables?.amount || 0
           )}`}
           icon={Landmark}
           tone="emerald"
         />
         <SummaryCard
-          title="Ληξιπρόθεσμα"
+          title={t("Ληξιπρόθεσμα")}
           value={formatMoney(summary?.totals.overdueAmount || 0)}
-          hint={`${summary?.totals.overdueCount || 0} ληξιπρόθεσμες κινήσεις`}
+          hint={`${summary?.totals.overdueCount || 0} ${t("ληξιπρόθεσμες κινήσεις")}`}
           icon={AlertCircle}
           tone="amber"
         />
@@ -1063,14 +1058,13 @@ export default function FinancePage() {
 
       {/* Φόρμα νέας κίνησης */}
       {showForm && (
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-            <Receipt className="w-5 h-5 text-primary-600" />
-            Νέα κίνηση ταμείου
-          </h2>
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-6">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
+            <Receipt className="w-5 h-5 text-primary-600 dark:text-primary-400" />
+            {t("Νέα κίνηση ταμείου")}</h2>
 
           {formError && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex items-center gap-2">
+            <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               {formError}
             </div>
@@ -1083,55 +1077,52 @@ export default function FinancePage() {
                 onClick={() => handleDirectionChange('debt')}
                 className={`px-3 py-2 rounded-lg text-sm font-medium border transition-colors ${
                   direction === 'debt'
-                    ? 'bg-rose-50 border-rose-300 text-rose-700'
-                    : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50'
+                    ? 'bg-rose-50 dark:bg-rose-900/25 border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300'
+                    : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50'
                 }`}
               >
-                Οφειλή
-              </button>
+                {t("Οφειλή")}</button>
               <button
                 type="button"
                 onClick={() => handleDirectionChange('receivable')}
                 className={`px-3 py-2 rounded-lg text-sm font-medium border transition-colors ${
                   direction === 'receivable'
-                    ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
-                    : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50'
+                    ? 'bg-emerald-50 dark:bg-emerald-900/25 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50'
                 }`}
               >
-                Απαίτηση
-              </button>
+                {t("Απαίτηση")}</button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Κατηγορία *</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Κατηγορία *")}</label>
                 <select
                   value={partyType}
                   onChange={e => handlePartyTypeChange(e.target.value as FinancePartyType)}
                   className="input-field"
                 >
-                  <option value="reference_center">Κέντρο αναφοράς</option>
-                  <option value="payer">Φορέας (ΕΟΠΥΥ / ασφαλιστικό)</option>
-                  <option value="patient">Ασθενής</option>
+                  <option value="reference_center">{t("Κέντρο αναφοράς")}</option>
+                  <option value="payer">{t("Φορέας (ΕΟΠΥΥ / ασφαλιστικό)")}</option>
+                  <option value="patient">{t("Ασθενής")}</option>
                 </select>
               </div>
 
               {partyType === 'reference_center' && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
                     <Building2 className="w-3.5 h-3.5 inline mr-1" />
-                    Κέντρο αναφοράς *
-                  </label>
+                    {t("Κέντρο αναφοράς *")}</label>
                   <select
                     value={partyId}
                     onChange={e => handleCenterChange(e.target.value)}
                     className="input-field"
                   >
-                    <option value="">-- Επιλέξτε κέντρο --</option>
+                    <option value="">{t("-- Επιλέξτε κέντρο --")}</option>
                     {centers.map(center => (
                       <option key={center.id} value={center.id}>
                         {center.name}
-                        {center.active === false ? ' (ανενεργό)' : ''}
+                        {center.active === false ? t(" (ανενεργό)") : ''}
                       </option>
                     ))}
                   </select>
@@ -1140,17 +1131,16 @@ export default function FinancePage() {
 
               {partyType === 'payer' && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
                     <Landmark className="w-3.5 h-3.5 inline mr-1" />
-                    Φορέας *
-                  </label>
+                    {t("Φορέας *")}</label>
                   <input
                     type="text"
                     list="finance-payers"
                     value={partyName}
                     onChange={e => setPartyName(e.target.value)}
                     className="input-field"
-                    placeholder="π.χ. ΕΟΠΥΥ"
+                    placeholder={t("π.χ. ΕΟΠΥΥ")}
                     required
                   />
                   <datalist id="finance-payers">
@@ -1163,20 +1153,19 @@ export default function FinancePage() {
 
               {partyType === 'patient' && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
                     <User className="w-3.5 h-3.5 inline mr-1" />
-                    Ασθενής *
-                  </label>
+                    {t("Ασθενής *")}</label>
                   <select
                     value={partyId}
                     onChange={e => handlePatientChange(e.target.value)}
                     className="input-field"
                   >
-                    <option value="">-- Επιλέξτε ασθενή --</option>
+                    <option value="">{t("-- Επιλέξτε ασθενή --")}</option>
                     {patients.map(patient => (
                       <option key={patient.id} value={patient.id}>
                         {patientLabel(patient)}
-                        {patient.amka ? ` · ΑΜΚΑ ${patient.amka}` : ''}
+                        {patient.amka ? ` ${t("· ΑΜΚΑ")} ${patient.amka}` : ''}
                       </option>
                     ))}
                   </select>
@@ -1184,16 +1173,15 @@ export default function FinancePage() {
               )}
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
                   <FileText className="w-3.5 h-3.5 inline mr-1" />
-                  Σχετικό παραπεμπτικό
-                </label>
+                  {t("Σχετικό παραπεμπτικό")}</label>
                 <select
                   value={referralId}
                   onChange={e => handleReferralChange(e.target.value)}
                   className="input-field"
                 >
-                  <option value="">-- Κανένα --</option>
+                  <option value="">{t("-- Κανένα --")}</option>
                   {referrals.map(referral => (
                     <option key={referral.id} value={referral.id}>
                       {referral.barcode || referral.id}
@@ -1205,10 +1193,9 @@ export default function FinancePage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
                   <Euro className="w-3.5 h-3.5 inline mr-1" />
-                  Ποσό (€) *
-                </label>
+                  {t("Ποσό (€) *")}</label>
                 <input
                   type="number"
                   step="0.01"
@@ -1222,10 +1209,9 @@ export default function FinancePage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
                   <Calendar className="w-3.5 h-3.5 inline mr-1" />
-                  Ημερομηνία έκδοσης
-                </label>
+                  {t("Ημερομηνία έκδοσης")}</label>
                 <input
                   type="date"
                   value={issueDate}
@@ -1235,7 +1221,7 @@ export default function FinancePage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Ημερομηνία λήξης</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Ημερομηνία λήξης")}</label>
                 <input
                   type="date"
                   value={dueDate}
@@ -1245,24 +1231,24 @@ export default function FinancePage() {
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Περιγραφή</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Περιγραφή")}</label>
                 <input
                   type="text"
                   value={description}
                   onChange={e => setDescription(e.target.value)}
                   className="input-field"
-                  placeholder="π.χ. Εκτελέσεις εξετάσεων Ιανουαρίου 2026"
+                  placeholder={t("π.χ. Εκτελέσεις εξετάσεων Ιανουαρίου 2026")}
                 />
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Σημειώσεις</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Σημειώσεις")}</label>
                 <textarea
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
                   className="input-field min-h-[70px]"
                   rows={2}
-                  placeholder="Παραστατικά, συμφωνημένα ποσά, όροι πληρωμής..."
+                  placeholder={t("Παραστατικά, συμφωνημένα ποσά, όροι πληρωμής...")}
                 />
               </div>
             </div>
@@ -1274,7 +1260,7 @@ export default function FinancePage() {
                 className="flex items-center gap-2 bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition-colors font-medium text-sm disabled:opacity-50"
               >
                 {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-                {creating ? 'Καταχώρηση...' : 'Καταχώρηση'}
+                {creating ? t("Καταχώρηση...") : t("Καταχώρηση")}
               </button>
               <button
                 type="button"
@@ -1282,10 +1268,9 @@ export default function FinancePage() {
                   setShowForm(false);
                   resetForm();
                 }}
-                className="text-gray-500 hover:text-gray-700 text-sm"
+                className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 text-sm"
               >
-                Άκυρο
-              </button>
+                {t("Άκυρο")}</button>
             </div>
           </form>
         </div>
@@ -1293,15 +1278,15 @@ export default function FinancePage() {
 
       {/* Φίλτρα */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-lg p-1 w-fit">
+        <div className="flex items-center gap-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-1 w-fit">
           <TabButton active={tab === 'all'} onClick={() => changeTab('all')}>
-            Όλα ({counts.all})
+            {t("Όλα (")}{counts.all})
           </TabButton>
           <TabButton active={tab === 'debt'} onClick={() => changeTab('debt')}>
-            Οφειλές ({counts.debt})
+            {t("Οφειλές (")}{counts.debt})
           </TabButton>
           <TabButton active={tab === 'receivable'} onClick={() => changeTab('receivable')}>
-            Απαιτήσεις ({counts.receivable})
+            {t("Απαιτήσεις (")}{counts.receivable})
           </TabButton>
         </div>
 
@@ -1311,11 +1296,11 @@ export default function FinancePage() {
             onChange={e => changeStatus(e.target.value as '' | FinanceEntryStatus)}
             className="input-field sm:w-48"
           >
-            <option value="">Όλες οι καταστάσεις</option>
-            <option value="pending">Εκκρεμεί</option>
-            <option value="partial">Μερική εξόφληση</option>
-            <option value="settled">Εξοφλημένο</option>
-            <option value="cancelled">Ακυρωμένο</option>
+            <option value="">{t("Όλες οι καταστάσεις")}</option>
+            <option value="pending">{t("Εκκρεμεί")}</option>
+            <option value="partial">{t("Μερική εξόφληση")}</option>
+            <option value="settled">{t("Εξοφλημένο")}</option>
+            <option value="cancelled">{t("Ακυρωμένο")}</option>
           </select>
           <div className="relative">
             <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1324,10 +1309,10 @@ export default function FinancePage() {
               value={searchInput}
               onChange={e => setSearchInput(e.target.value)}
               className="input-field pl-9 sm:w-72"
-              placeholder="Αναζήτηση αντισυμβαλλομένου, ασθενή, barcode..."
+              placeholder={t("Αναζήτηση αντισυμβαλλομένου, ασθενή, barcode...")}
             />
             {listLoading && (
-              <Loader2 className="w-4 h-4 text-primary-500 animate-spin absolute right-3 top-1/2 -translate-y-1/2" />
+              <Loader2 className="w-4 h-4 text-primary-500 dark:text-primary-400 animate-spin absolute right-3 top-1/2 -translate-y-1/2" />
             )}
           </div>
         </div>
@@ -1337,41 +1322,39 @@ export default function FinancePage() {
       {loading && entries.length === 0 ? (
         <div className="flex items-center justify-center py-16 text-gray-400 gap-2">
           <Loader2 className="w-5 h-5 animate-spin" />
-          Φόρτωση ταμείου...
-        </div>
+          {t("Φόρτωση ταμείου...")}</div>
       ) : entries.length === 0 ? (
         listMeta.total === 0 && (search || statusFilter || tab !== 'all') ? (
-          <div className="text-center py-16 bg-gray-50 rounded-xl border border-dashed border-gray-300">
-            <Search className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-            <p className="text-gray-500 font-medium">Δεν βρέθηκαν κινήσεις</p>
-            <p className="text-gray-400 text-sm mt-1">Δοκιμάστε διαφορετικά φίλτρα ή όρο αναζήτησης.</p>
+          <div className="text-center py-16 bg-gray-50 dark:bg-gray-900 rounded-xl border border-dashed border-gray-300 dark:border-gray-600">
+            <Search className="w-12 h-12 text-gray-300 dark:text-gray-500 mx-auto mb-3" />
+            <p className="text-gray-500 dark:text-gray-400 font-medium">{t("Δεν βρέθηκαν κινήσεις")}</p>
+            <p className="text-gray-400 text-sm mt-1">{t("Δοκιμάστε διαφορετικά φίλτρα ή όρο αναζήτησης.")}</p>
           </div>
         ) : (
-          <div className="text-center py-16 bg-white rounded-xl border border-dashed border-gray-300">
-            <Wallet className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-            <p className="text-gray-500 font-medium">Δεν υπάρχουν κινήσεις ταμείου</p>
+          <div className="text-center py-16 bg-white dark:bg-gray-800 rounded-xl border border-dashed border-gray-300 dark:border-gray-600">
+            <Wallet className="w-12 h-12 text-gray-300 dark:text-gray-500 mx-auto mb-3" />
+            <p className="text-gray-500 dark:text-gray-400 font-medium">{t("Δεν υπάρχουν κινήσεις ταμείου")}</p>
             <p className="text-gray-400 text-sm mt-1">
-              Καταχωρήστε την πρώτη οφειλή ή απαίτηση με το κουμπί «Νέα κίνηση».
-            </p>
+              {t("Καταχωρήστε την πρώτη οφειλή ή απαίτηση με το κουμπί «Νέα κίνηση».")}</p>
           </div>
         )
       ) : (
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
-              <thead className="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
+              <thead className="bg-gray-50 dark:bg-gray-900 text-left text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Αντισυμβαλλόμενος</th>
-                  <th className="px-4 py-3 font-medium">Περιγραφή</th>
-                  <th className="px-4 py-3 font-medium text-right">Ποσό</th>
-                  <th className="px-4 py-3 font-medium text-right">Εξοφλήθηκε</th>
-                  <th className="px-4 py-3 font-medium text-right">Υπόλοιπο</th>
-                  <th className="px-4 py-3 font-medium">Λήξη</th>
-                  <th className="px-4 py-3 font-medium">Κατάσταση</th>
-                  <th className="px-4 py-3 font-medium text-right">Ενέργειες</th>
+                  <th className="px-4 py-3 font-medium">{t("Αντισυμβαλλόμενος")}</th>
+                  <th className="px-4 py-3 font-medium">{t("Περιγραφή")}</th>
+                  <th className="px-4 py-3 font-medium text-right">{t("Ποσό")}</th>
+                  <th className="px-4 py-3 font-medium text-right">{t("Εξοφλήθηκε")}</th>
+                  <th className="px-4 py-3 font-medium text-right">{t("Υπόλοιπο")}</th>
+                  <th className="px-4 py-3 font-medium">{t("Λήξη")}</th>
+                  <th className="px-4 py-3 font-medium">{t("Κατάσταση")}</th>
+                  <th className="px-4 py-3 font-medium text-right">{t("Ενέργειες")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                 {pageEntries.map(entry => {
                   const balance = round2(Math.max(0, entry.amount - entry.paidAmount));
                   const overdue = isOverdue(entry);
@@ -1379,10 +1362,10 @@ export default function FinancePage() {
 
                   return (
                     <Fragment key={entry.id}>
-                      <tr className={`hover:bg-gray-50/60 ${entry.status === 'cancelled' ? 'opacity-60' : ''}`}>
+                      <tr className={`hover:bg-gray-50/60 dark:hover:bg-gray-700/40 ${entry.status === 'cancelled' ? 'opacity-60' : ''}`}>
                         <td className="px-4 py-3">
                           <div className="flex flex-col gap-1">
-                            <span className="font-medium text-gray-900">{entry.partyName}</span>
+                            <span className="font-medium text-gray-900 dark:text-gray-100">{entry.partyName}</span>
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span
                                 className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${PARTY_TYPE_BADGES[entry.partyType]}`}
@@ -1392,16 +1375,16 @@ export default function FinancePage() {
                               <span
                                 className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${
                                   entry.direction === 'debt'
-                                    ? 'bg-rose-50 text-rose-700'
-                                    : 'bg-emerald-50 text-emerald-700'
+                                    ? 'bg-rose-50 dark:bg-rose-900/25 text-rose-700 dark:text-rose-300'
+                                    : 'bg-emerald-50 dark:bg-emerald-900/25 text-emerald-700 dark:text-emerald-300'
                                 }`}
                               >
-                                {entry.direction === 'debt' ? 'Οφειλή' : 'Απαίτηση'}
+                                {entry.direction === 'debt' ? t("Οφειλή") : t("Απαίτηση")}
                               </span>
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-gray-600">
+                        <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
                           <p className="max-w-[260px] truncate" title={entry.description || ''}>
                             {entry.description || '—'}
                           </p>
@@ -1412,31 +1395,31 @@ export default function FinancePage() {
                           </div>
                           {entry.source?.system === 'emporiko-documents' && (
                             <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[11px]">
-                              <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-medium">
+                              <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-300 font-medium">
                                 Emporiko #{entry.source.documentId || '—'}
                               </span>
                               {entry.source.documentType && (
                                 <span
                                   className={`px-1.5 py-0.5 rounded font-medium ${
                                     entry.source.documentType === 'receipt'
-                                      ? 'bg-emerald-50 text-emerald-700'
+                                      ? 'bg-emerald-50 dark:bg-emerald-900/25 text-emerald-700 dark:text-emerald-300'
                                       : entry.source.documentType === 'credit'
-                                      ? 'bg-sky-50 text-sky-700'
-                                      : 'bg-indigo-50 text-indigo-700'
+                                      ? 'bg-sky-50 dark:bg-sky-900/25 text-sky-700 dark:text-sky-300'
+                                      : 'bg-indigo-50 dark:bg-indigo-900/25 text-indigo-700 dark:text-indigo-300'
                                   }`}
                                 >
                                   {entry.source.documentType === 'receipt'
-                                    ? 'Είσπραξη'
+                                    ? t("Είσπραξη")
                                     : entry.source.documentType === 'credit'
-                                    ? 'Πιστωτικό'
-                                    : 'Τιμολόγιο'}
+                                    ? t("Πιστωτικό")
+                                    : t("Τιμολόγιο")}
                                 </span>
                               )}
                               {entry.source.netAmount !== undefined && (
                                 <span className="text-gray-400">
-                                  καθαρό {formatMoney(entry.source.netAmount)}
+                                  {t("καθαρό")} {formatMoney(entry.source.netAmount)}
                                   {entry.source.vatAmount !== undefined
-                                    ? ` · ΦΠΑ ${formatMoney(entry.source.vatAmount)}`
+                                    ? ` ${t("· ΦΠΑ")} ${formatMoney(entry.source.vatAmount)}`
                                     : ''}
                                 </span>
                               )}
@@ -1445,7 +1428,7 @@ export default function FinancePage() {
                                   href={entry.source.einvoiceUrl}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="text-primary-600 hover:underline"
+                                  className="text-primary-600 dark:text-primary-400 hover:underline"
                                 >
                                   e-invoice
                                 </a>
@@ -1453,25 +1436,25 @@ export default function FinancePage() {
                             </div>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-right font-medium text-gray-900 whitespace-nowrap">
+                        <td className="px-4 py-3 text-right font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">
                           {formatMoney(entry.amount)}
                         </td>
-                        <td className="px-4 py-3 text-right text-gray-600 whitespace-nowrap">
+                        <td className="px-4 py-3 text-right text-gray-600 dark:text-gray-300 whitespace-nowrap">
                           {formatMoney(entry.paidAmount)}
                         </td>
                         <td
                           className={`px-4 py-3 text-right font-semibold whitespace-nowrap ${
-                            balance > 0 ? 'text-rose-600' : 'text-green-600'
+                            balance > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-green-600 dark:text-green-400'
                           }`}
                         >
                           {formatMoney(balance)}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
-                          <span className={overdue ? 'text-red-600 font-medium' : 'text-gray-600'}>
+                          <span className={overdue ? 'text-red-600 dark:text-red-400 font-medium' : 'text-gray-600 dark:text-gray-300'}>
                             {formatDate(entry.dueDate)}
                           </span>
                           {overdue && (
-                            <span className="block text-[11px] text-red-500 font-medium">Ληξιπρόθεσμο</span>
+                            <span className="block text-[11px] text-red-500 font-medium">{t("Ληξιπρόθεσμο")}</span>
                           )}
                         </td>
                         <td className="px-4 py-3">
@@ -1493,7 +1476,7 @@ export default function FinancePage() {
                                 }
                                 disabled={Boolean(stripeRedirectingId)}
                                 className="flex items-center gap-1 px-2 py-1 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors text-[11px] font-medium disabled:opacity-50 whitespace-nowrap"
-                                title={`Εξόφληση ${formatMoney(balance)} με κάρτα μέσω Stripe`}
+                                title={`${t("Εξόφληση")} ${formatMoney(balance)} ${t("με κάρτα μέσω Stripe")}`}
                               >
                                 {stripeRedirectingId === entry.id ? (
                                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1505,32 +1488,32 @@ export default function FinancePage() {
                             )}
                             <button
                               onClick={() => togglePayments(entry)}
-                              className="p-1.5 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
-                              title={balance > 0 ? 'Καταχώρηση εξόφλησης' : 'Ιστορικό εξοφλήσεων'}
+                              className="p-1.5 text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/30 rounded-lg transition-colors"
+                              title={balance > 0 ? t("Καταχώρηση εξόφλησης") : t("Ιστορικό εξοφλήσεων")}
                             >
                               {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                             </button>
                             {entry.status === 'cancelled' ? (
                               <button
                                 onClick={() => handleToggleCancel(entry)}
-                                className="p-1.5 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
-                                title="Επαναφορά"
+                                className="p-1.5 text-gray-400 hover:text-green-600 dark:hover:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/25 rounded-lg transition-colors"
+                                title={t("Επαναφορά")}
                               >
                                 <RefreshCw className="w-4 h-4" />
                               </button>
                             ) : (
                               <button
                                 onClick={() => handleToggleCancel(entry)}
-                                className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
-                                title="Ακύρωση κίνησης"
+                                className="p-1.5 text-gray-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/25 rounded-lg transition-colors"
+                                title={t("Ακύρωση κίνησης")}
                               >
                                 <X className="w-4 h-4" />
                               </button>
                             )}
                             <button
                               onClick={() => handleDelete(entry)}
-                              className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                              title="Διαγραφή"
+                              className="p-1.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/25 rounded-lg transition-colors"
+                              title={t("Διαγραφή")}
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -1539,15 +1522,14 @@ export default function FinancePage() {
                       </tr>
 
                       {expanded && (
-                        <tr className="bg-gray-50/70">
+                        <tr className="bg-gray-50/70 dark:bg-gray-900/70">
                           <td colSpan={8} className="px-4 py-4">
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                               <div>
-                                <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
-                                  Ιστορικό εξοφλήσεων
-                                </h4>
+                                <h4 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
+                                  {t("Ιστορικό εξοφλήσεων")}</h4>
                                 {entry.payments.length === 0 ? (
-                                  <p className="text-sm text-gray-400">Δεν υπάρχουν καταχωρήσεις.</p>
+                                  <p className="text-sm text-gray-400">{t("Δεν υπάρχουν καταχωρήσεις.")}</p>
                                 ) : (
                                   <ul className="space-y-1.5">
                                     {entry.payments.map(payment => {
@@ -1555,10 +1537,10 @@ export default function FinancePage() {
                                       return (
                                         <li
                                           key={payment.id}
-                                          className="flex items-center justify-between gap-3 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm"
+                                          className="flex items-center justify-between gap-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 text-sm"
                                         >
                                           <div>
-                                            <span className="font-medium text-gray-900">
+                                            <span className="font-medium text-gray-900 dark:text-gray-100">
                                               {formatMoney(payment.amount)}
                                             </span>
                                             <span className="text-gray-400 text-xs ml-2">
@@ -1570,22 +1552,22 @@ export default function FinancePage() {
                                                 href={stripeLink}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="ml-2 inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
+                                                className="ml-2 inline-flex items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 hover:underline"
                                                 title={
                                                   payment.stripeReceiptUrl
-                                                    ? 'Απόδειξη Stripe'
-                                                    : 'Άνοιγμα πληρωμής στο Stripe Dashboard'
+                                                    ? t("Απόδειξη Stripe")
+                                                    : t("Άνοιγμα πληρωμής στο Stripe Dashboard")
                                                 }
                                               >
                                                 <ExternalLink className="w-3 h-3" />
-                                                {payment.stripeReceiptUrl ? 'Απόδειξη' : 'Stripe'}
+                                                {payment.stripeReceiptUrl ? t("Απόδειξη") : 'Stripe'}
                                               </a>
                                             )}
                                           </div>
                                           <button
                                             onClick={() => handleDeletePayment(entry, payment.id)}
-                                            className="text-gray-300 hover:text-red-600"
-                                            title="Ακύρωση καταχώρησης"
+                                            className="text-gray-300 dark:text-gray-500 hover:text-red-600 dark:hover:text-red-400"
+                                            title={t("Ακύρωση καταχώρησης")}
                                           >
                                             <Trash2 className="w-4 h-4" />
                                           </button>
@@ -1598,11 +1580,10 @@ export default function FinancePage() {
 
                               {entry.status !== 'cancelled' && balance > 0 && (
                                 <div>
-                                  <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
-                                    Νέα εξόφληση / είσπραξη
-                                  </h4>
+                                  <h4 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
+                                    {t("Νέα εξόφληση / είσπραξη")}</h4>
                                   {paymentError && (
-                                    <div className="mb-2 p-2 bg-red-50 border border-red-200 rounded-lg text-red-700 text-xs flex items-center gap-1.5">
+                                    <div className="mb-2 p-2 bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-xs flex items-center gap-1.5">
                                       <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                                       {paymentError}
                                     </div>
@@ -1616,7 +1597,7 @@ export default function FinancePage() {
                                       value={payAmount}
                                       onChange={e => setPayAmount(e.target.value)}
                                       className="input-field sm:w-28"
-                                      placeholder="Ποσό"
+                                      placeholder={t("Ποσό")}
                                     />
                                     <input
                                       type="date"
@@ -1631,7 +1612,7 @@ export default function FinancePage() {
                                     >
                                       {PAYMENT_METHODS.map(method => (
                                         <option key={method} value={method}>
-                                          {method}
+                                          {t(method)}
                                         </option>
                                       ))}
                                     </select>
@@ -1645,14 +1626,13 @@ export default function FinancePage() {
                                       ) : (
                                         <CheckCircle2 className="w-4 h-4" />
                                       )}
-                                      Καταχώρηση
-                                    </button>
+                                      {t("Καταχώρηση")}</button>
                                     {stripeConfigured && (
                                       <button
                                         onClick={() => handleStripeCheckout(entry)}
                                         disabled={paymentSaving || stripeRedirectingId === entry.id}
                                         className="flex items-center justify-center gap-1.5 bg-indigo-600 text-white px-3 py-2 rounded-lg hover:bg-indigo-700 transition-colors text-sm font-medium disabled:opacity-50 whitespace-nowrap"
-                                        title="Πληρωμή με κάρτα μέσω της ασφαλούς σελίδας Stripe"
+                                        title={t("Πληρωμή με κάρτα μέσω της ασφαλούς σελίδας Stripe")}
                                       >
                                         {stripeRedirectingId === entry.id ? (
                                           <Loader2 className="w-4 h-4 animate-spin" />
@@ -1664,12 +1644,10 @@ export default function FinancePage() {
                                     )}
                                   </div>
                                   <p className="text-xs text-gray-400 mt-1">
-                                    Υπόλοιπο προς εξόφληση: {formatMoney(balance)}
+                                    {t("Υπόλοιπο προς εξόφληση:")} {formatMoney(balance)}
                                     {stripeConfigured && (
                                       <span className="ml-1">
-                                        · Με το «Stripe» εξοφλείται με κάρτα το ποσό που
-                                        συμπληρώσατε.
-                                      </span>
+                                        {t("· Με το «Stripe» εξοφλείται με κάρτα το ποσό που συμπληρώσατε.")}</span>
                                     )}
                                   </p>
                                 </div>
@@ -1677,8 +1655,8 @@ export default function FinancePage() {
                             </div>
 
                             {entry.notes && (
-                              <p className="mt-3 text-xs text-gray-500 border-t border-gray-200 pt-3">
-                                <span className="font-medium">Σημειώσεις: </span>
+                              <p className="mt-3 text-xs text-gray-500 dark:text-gray-400 border-t border-gray-200 dark:border-gray-700 pt-3">
+                                <span className="font-medium">{t("Σημειώσεις:")} </span>
                                 {entry.notes}
                               </p>
                             )}
@@ -1692,40 +1670,39 @@ export default function FinancePage() {
             </table>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 bg-gray-50/60 px-4 py-3 text-sm">
-            <span className="text-gray-500">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-900/60 px-4 py-3 text-sm">
+            <span className="text-gray-500 dark:text-gray-400">
               {listMeta.total === 0
-                ? '0 κινήσεις'
+                ? t("0 κινήσεις")
                 : `${(currentPage - 1) * PAGE_SIZE + 1}–${Math.min(
                     currentPage * PAGE_SIZE,
                     listMeta.total
-                  )} από ${listMeta.total} ${listMeta.total === 1 ? 'κίνηση' : 'κινήσεις'}`}
+                  )} ${t("από")} ${listMeta.total} ${listMeta.total === 1 ? t("κίνηση") : t("κινήσεις")}`}
             </span>
             <div className="flex flex-wrap items-center gap-4">
-              <span className="text-gray-500">
-                Σύνολο: <span className="font-medium text-gray-800">{formatMoney(filteredTotals.amount)}</span>
+              <span className="text-gray-500 dark:text-gray-400">
+                {t("Σύνολο:")} <span className="font-medium text-gray-800 dark:text-gray-200">{formatMoney(filteredTotals.amount)}</span>
               </span>
-              <span className="text-gray-500">
-                Εξοφλημένα:{' '}
-                <span className="font-medium text-gray-800">{formatMoney(filteredTotals.paid)}</span>
+              <span className="text-gray-500 dark:text-gray-400">
+                {t("Εξοφλημένα:")}{' '}
+                <span className="font-medium text-gray-800 dark:text-gray-200">{formatMoney(filteredTotals.paid)}</span>
               </span>
-              <span className="text-gray-500">
-                Υπόλοιπο:{' '}
-                <span className="font-semibold text-rose-600">{formatMoney(filteredTotals.balance)}</span>
+              <span className="text-gray-500 dark:text-gray-400">
+                {t("Υπόλοιπο:")}{' '}
+                <span className="font-semibold text-rose-600 dark:text-rose-400">{formatMoney(filteredTotals.balance)}</span>
               </span>
             </div>
           </div>
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-between gap-3 border-t border-gray-100 px-4 py-3">
+            <div className="flex items-center justify-between gap-3 border-t border-gray-100 dark:border-gray-700 px-4 py-3">
               <button
                 onClick={() => setPage(p => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-600 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/50 disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <ChevronLeft className="w-4 h-4" />
-                Προηγούμενη
-              </button>
+                {t("Προηγούμενη")}</button>
 
               <div className="flex items-center gap-1">
                 {getPageNumbers(currentPage, totalPages).map((item, index) =>
@@ -1740,7 +1717,7 @@ export default function FinancePage() {
                       className={`min-w-[32px] px-2 py-1.5 text-sm rounded-lg font-medium transition-colors ${
                         item === currentPage
                           ? 'bg-primary-600 text-white'
-                          : 'text-gray-600 hover:bg-gray-100'
+                          : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
                       }`}
                     >
                       {item}
@@ -1752,10 +1729,9 @@ export default function FinancePage() {
               <button
                 onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                 disabled={currentPage === totalPages}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-600 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/50 disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                Επόμενη
-                <ChevronRight className="w-4 h-4" />
+                {t("Επόμενη")}<ChevronRight className="w-4 h-4" />
               </button>
             </div>
           )}
@@ -1765,20 +1741,20 @@ export default function FinancePage() {
       {/* Επιλογή έτους για εκτύπωση / εξαγωγή */}
       {exportDialogOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4">
-          <div className="w-full max-w-sm bg-white rounded-xl shadow-xl border border-gray-200">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-              <h3 className="text-base font-semibold text-gray-900 flex items-center gap-2">
+          <div className="w-full max-w-sm bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 dark:border-gray-700">
+              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
                 {exportAction === 'print' ? (
-                  <Printer className="w-4 h-4 text-primary-600" />
+                  <Printer className="w-4 h-4 text-primary-600 dark:text-primary-400" />
                 ) : (
-                  <FileText className="w-4 h-4 text-primary-600" />
+                  <FileText className="w-4 h-4 text-primary-600 dark:text-primary-400" />
                 )}
-                {exportAction === 'print' ? 'Εκτύπωση ταμείου' : 'Εξαγωγή CSV'}
+                {exportAction === 'print' ? t("Εκτύπωση ταμείου") : t("Εξαγωγή CSV")}
               </h3>
               <button
                 onClick={() => setExportDialogOpen(false)}
-                className="text-gray-400 hover:text-gray-600"
-                title="Κλείσιμο"
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                title={t("Κλείσιμο")}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1786,14 +1762,14 @@ export default function FinancePage() {
 
             <div className="px-5 py-4 space-y-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Έτος</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Έτος")}</label>
                 <select
                   value={exportYear}
                   onChange={e => setExportYear(e.target.value)}
                   className="input-field"
                 >
                   <option value="">
-                    Όλα τα έτη ({years.reduce((sum, item) => sum + item.count, 0)})
+                    {t("Όλα τα έτη (")}{years.reduce((sum, item) => sum + item.count, 0)})
                   </option>
                   {years.map(item => (
                     <option key={item.year} value={item.year}>
@@ -1803,20 +1779,19 @@ export default function FinancePage() {
                 </select>
               </div>
 
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-gray-500 dark:text-gray-400">
                 {exportAction === 'print'
-                  ? 'Ανοίγει η προεπισκόπηση εκτύπωσης με τις κινήσεις του επιλεγμένου έτους.'
-                  : 'Το αρχείο περιλαμβάνει όλες τις κινήσεις του επιλεγμένου έτους.'}
+                  ? t("Ανοίγει η προεπισκόπηση εκτύπωσης με τις κινήσεις του επιλεγμένου έτους.")
+                  : t("Το αρχείο περιλαμβάνει όλες τις κινήσεις του επιλεγμένου έτους.")}
               </p>
             </div>
 
-            <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-gray-100 bg-gray-50/60 rounded-b-xl">
+            <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-gray-100 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-900/60 rounded-b-xl">
               <button
                 onClick={() => setExportDialogOpen(false)}
-                className="px-3 py-2 text-sm font-medium text-gray-600 hover:text-gray-800"
+                className="px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-200"
               >
-                Άκυρο
-              </button>
+                {t("Άκυρο")}</button>
               <button
                 onClick={() => runExport(exportAction)}
                 className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-lg"
@@ -1824,13 +1799,11 @@ export default function FinancePage() {
                 {exportAction === 'print' ? (
                   <>
                     <Printer className="w-4 h-4" />
-                    Εκτύπωση
-                  </>
+                    {t("Εκτύπωση")}</>
                 ) : (
                   <>
                     <Download className="w-4 h-4" />
-                    Εξαγωγή
-                  </>
+                    {t("Εξαγωγή")}</>
                 )}
               </button>
             </div>
@@ -1840,68 +1813,65 @@ export default function FinancePage() {
 
       {/* Προεπισκόπηση εκτύπωσης */}
       {printPreview && printTotals && (
-        <div className="fixed inset-0 z-[60] flex flex-col bg-gray-900/60 p-4 print:p-0 print:bg-white print:static print:z-auto">
-          <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col overflow-hidden rounded-xl bg-white shadow-2xl print:max-w-none print:overflow-visible print:rounded-none print:shadow-none">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 px-4 py-3 print:hidden">
+        <div className="fixed inset-0 z-[60] flex flex-col bg-gray-900/60 dark:bg-black/70 p-4 print:p-0 print:bg-white print:static print:z-auto">
+          <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col overflow-hidden rounded-xl bg-white dark:bg-gray-800 shadow-2xl print:max-w-none print:overflow-visible print:rounded-none print:shadow-none">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 dark:border-gray-700 px-4 py-3 print:hidden">
               <div>
-                <h3 className="text-sm font-semibold text-gray-900">
-                  Προεπισκόπηση εκτύπωσης — {printPreview.year || 'Όλα τα έτη'}
+                <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                  {t("Προεπισκόπηση εκτύπωσης —")} {printPreview.year || t("Όλα τα έτη")}
                 </h3>
-                <p className="text-xs text-gray-500">
-                  {printTotals.count} κινήσεις · Αν δεν ανοίξει ο διάλογος εκτύπωσης, πατήστε{' '}
-                  <kbd className="px-1 py-0.5 bg-gray-100 rounded border border-gray-300 text-[10px]">Ctrl</kbd>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  {printTotals.count}  {t("κινήσεις · Αν δεν ανοίξει ο διάλογος εκτύπωσης, πατήστε")}{' '}
+                  <kbd className="px-1 py-0.5 bg-gray-100 dark:bg-gray-700 rounded border border-gray-300 dark:border-gray-600 text-[10px]">Ctrl</kbd>
                   +
-                  <kbd className="px-1 py-0.5 bg-gray-100 rounded border border-gray-300 text-[10px]">P</kbd>
+                  <kbd className="px-1 py-0.5 bg-gray-100 dark:bg-gray-700 rounded border border-gray-300 dark:border-gray-600 text-[10px]">P</kbd>
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setPrintPreview(null)}
-                  className="px-3 py-2 text-sm font-medium text-gray-600 hover:text-gray-800"
+                  className="px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-200"
                 >
-                  Κλείσιμο
-                </button>
+                  {t("Κλείσιμο")}</button>
                 <button
                   onClick={openPrintWindow}
-                  className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 rounded-lg"
-                  title="Άνοιγμα σε νέα καρτέλα για εκτύπωση"
+                  className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700/50 rounded-lg"
+                  title={t("Άνοιγμα σε νέα καρτέλα για εκτύπωση")}
                 >
                   <ExternalLink className="w-4 h-4" />
-                  Νέα καρτέλα
-                </button>
+                  {t("Νέα καρτέλα")}</button>
                 <button
                   onClick={() => window.print()}
                   className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-lg"
                 >
                   <Printer className="w-4 h-4" />
-                  Εκτύπωση
-                </button>
+                  {t("Εκτύπωση")}</button>
               </div>
             </div>
 
             <div id="finance-print-area" className="flex-1 overflow-auto p-6 print:p-0 print:overflow-visible">
               <div className="mb-4">
-                <h1 className="text-lg font-bold text-gray-900">Ταμείο — Οφειλές &amp; Απαιτήσεις</h1>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  Έτος: {printPreview.year || 'Όλα τα έτη'} · Κινήσεις: {printTotals.count} · Εκτύπωση:{' '}
-                  {new Date().toLocaleString('el-GR')}
+                <h1 className="text-lg font-bold text-gray-900 dark:text-gray-100">{t("Ταμείο — Οφειλές &amp; Απαιτήσεις")}</h1>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                  {t("Έτος:")} {printPreview.year || t("Όλα τα έτη")}  {t("· Κινήσεις:")} {printTotals.count}  {t("· Εκτύπωση:")}{' '}
+                  {new Date().toLocaleString(dateLocale())}
                 </p>
               </div>
 
               <table className="w-full border-collapse text-[10px]">
                 <thead>
-                  <tr className="bg-gray-50">
-                    <th className="border border-gray-300 px-1.5 py-1 text-left">Ημερομηνία</th>
-                    <th className="border border-gray-300 px-1.5 py-1 text-left">Τύπος</th>
-                    <th className="border border-gray-300 px-1.5 py-1 text-left">Αντισυμβαλλόμενος</th>
-                    <th className="border border-gray-300 px-1.5 py-1 text-left">Κατηγορία</th>
-                    <th className="border border-gray-300 px-1.5 py-1 text-left">Περιγραφή</th>
-                    <th className="border border-gray-300 px-1.5 py-1 text-left">Ασθενής</th>
-                    <th className="border border-gray-300 px-1.5 py-1 text-right">Ποσό</th>
-                    <th className="border border-gray-300 px-1.5 py-1 text-right">Εξοφλημένο</th>
-                    <th className="border border-gray-300 px-1.5 py-1 text-right">Υπόλοιπο</th>
-                    <th className="border border-gray-300 px-1.5 py-1 text-left">Λήξη</th>
-                    <th className="border border-gray-300 px-1.5 py-1 text-left">Κατάσταση</th>
+                  <tr className="bg-gray-50 dark:bg-gray-900">
+                    <th className="border border-gray-300 dark:border-gray-600 px-1.5 py-1 text-left">{t("Ημερομηνία")}</th>
+                    <th className="border border-gray-300 dark:border-gray-600 px-1.5 py-1 text-left">{t("Τύπος")}</th>
+                    <th className="border border-gray-300 dark:border-gray-600 px-1.5 py-1 text-left">{t("Αντισυμβαλλόμενος")}</th>
+                    <th className="border border-gray-300 dark:border-gray-600 px-1.5 py-1 text-left">{t("Κατηγορία")}</th>
+                    <th className="border border-gray-300 dark:border-gray-600 px-1.5 py-1 text-left">{t("Περιγραφή")}</th>
+                    <th className="border border-gray-300 dark:border-gray-600 px-1.5 py-1 text-left">{t("Ασθενής")}</th>
+                    <th className="border border-gray-300 dark:border-gray-600 px-1.5 py-1 text-right">{t("Ποσό")}</th>
+                    <th className="border border-gray-300 dark:border-gray-600 px-1.5 py-1 text-right">{t("Εξοφλημένο")}</th>
+                    <th className="border border-gray-300 dark:border-gray-600 px-1.5 py-1 text-right">{t("Υπόλοιπο")}</th>
+                    <th className="border border-gray-300 dark:border-gray-600 px-1.5 py-1 text-left">{t("Λήξη")}</th>
+                    <th className="border border-gray-300 dark:border-gray-600 px-1.5 py-1 text-left">{t("Κατάσταση")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1909,31 +1879,31 @@ export default function FinancePage() {
                     const balance = round2(Math.max(0, entry.amount - entry.paidAmount));
                     return (
                       <tr key={entry.id}>
-                        <td className="border border-gray-300 px-1.5 py-1 whitespace-nowrap">
+                        <td className="border border-gray-300 dark:border-gray-600 px-1.5 py-1 whitespace-nowrap">
                           {formatDate(entry.issueDate)}
                         </td>
-                        <td className="border border-gray-300 px-1.5 py-1">
-                          {entry.direction === 'debt' ? 'Οφειλή' : 'Απαίτηση'}
+                        <td className="border border-gray-300 dark:border-gray-600 px-1.5 py-1">
+                          {entry.direction === 'debt' ? t("Οφειλή") : t("Απαίτηση")}
                         </td>
-                        <td className="border border-gray-300 px-1.5 py-1">{entry.partyName}</td>
-                        <td className="border border-gray-300 px-1.5 py-1">
+                        <td className="border border-gray-300 dark:border-gray-600 px-1.5 py-1">{entry.partyName}</td>
+                        <td className="border border-gray-300 dark:border-gray-600 px-1.5 py-1">
                           {PARTY_TYPE_LABELS[entry.partyType]}
                         </td>
-                        <td className="border border-gray-300 px-1.5 py-1">{entry.description || ''}</td>
-                        <td className="border border-gray-300 px-1.5 py-1">{entry.patientName || ''}</td>
-                        <td className="border border-gray-300 px-1.5 py-1 text-right whitespace-nowrap">
+                        <td className="border border-gray-300 dark:border-gray-600 px-1.5 py-1">{entry.description || ''}</td>
+                        <td className="border border-gray-300 dark:border-gray-600 px-1.5 py-1">{entry.patientName || ''}</td>
+                        <td className="border border-gray-300 dark:border-gray-600 px-1.5 py-1 text-right whitespace-nowrap">
                           {formatMoney(entry.amount)}
                         </td>
-                        <td className="border border-gray-300 px-1.5 py-1 text-right whitespace-nowrap">
+                        <td className="border border-gray-300 dark:border-gray-600 px-1.5 py-1 text-right whitespace-nowrap">
                           {formatMoney(entry.paidAmount)}
                         </td>
-                        <td className="border border-gray-300 px-1.5 py-1 text-right whitespace-nowrap">
+                        <td className="border border-gray-300 dark:border-gray-600 px-1.5 py-1 text-right whitespace-nowrap">
                           {formatMoney(balance)}
                         </td>
-                        <td className="border border-gray-300 px-1.5 py-1 whitespace-nowrap">
+                        <td className="border border-gray-300 dark:border-gray-600 px-1.5 py-1 whitespace-nowrap">
                           {formatDate(entry.dueDate)}
                         </td>
-                        <td className="border border-gray-300 px-1.5 py-1">
+                        <td className="border border-gray-300 dark:border-gray-600 px-1.5 py-1">
                           {STATUS_LABELS[entry.status]}
                         </td>
                       </tr>
@@ -1941,20 +1911,19 @@ export default function FinancePage() {
                   })}
                 </tbody>
                 <tfoot>
-                  <tr className="bg-gray-50 font-semibold">
-                    <td className="border border-gray-300 px-1.5 py-1" colSpan={6}>
-                      Σύνολα
-                    </td>
-                    <td className="border border-gray-300 px-1.5 py-1 text-right whitespace-nowrap">
+                  <tr className="bg-gray-50 dark:bg-gray-900 font-semibold">
+                    <td className="border border-gray-300 dark:border-gray-600 px-1.5 py-1" colSpan={6}>
+                      {t("Σύνολα")}</td>
+                    <td className="border border-gray-300 dark:border-gray-600 px-1.5 py-1 text-right whitespace-nowrap">
                       {formatMoney(printTotals.amount)}
                     </td>
-                    <td className="border border-gray-300 px-1.5 py-1 text-right whitespace-nowrap">
+                    <td className="border border-gray-300 dark:border-gray-600 px-1.5 py-1 text-right whitespace-nowrap">
                       {formatMoney(printTotals.paid)}
                     </td>
-                    <td className="border border-gray-300 px-1.5 py-1 text-right whitespace-nowrap">
+                    <td className="border border-gray-300 dark:border-gray-600 px-1.5 py-1 text-right whitespace-nowrap">
                       {formatMoney(printTotals.balance)}
                     </td>
-                    <td className="border border-gray-300 px-1.5 py-1" colSpan={2}></td>
+                    <td className="border border-gray-300 dark:border-gray-600 px-1.5 py-1" colSpan={2}></td>
                   </tr>
                 </tfoot>
               </table>
@@ -1998,7 +1967,7 @@ function TabButton({
     <button
       onClick={onClick}
       className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-        active ? 'bg-primary-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100'
+        active ? 'bg-primary-600 text-white shadow-sm' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
       }`}
     >
       {children}
@@ -2020,18 +1989,18 @@ function SummaryCard({
   tone: 'blue' | 'purple' | 'emerald' | 'amber';
 }) {
   const tones: Record<typeof tone, string> = {
-    blue: 'bg-blue-50 text-blue-600',
-    purple: 'bg-purple-50 text-purple-600',
-    emerald: 'bg-emerald-50 text-emerald-600',
-    amber: 'bg-amber-50 text-amber-600',
+    blue: 'bg-blue-50 dark:bg-blue-900/25 text-blue-600 dark:text-blue-400',
+    purple: 'bg-purple-50 dark:bg-purple-900/25 text-purple-600 dark:text-purple-400',
+    emerald: 'bg-emerald-50 dark:bg-emerald-900/25 text-emerald-600 dark:text-emerald-400',
+    amber: 'bg-amber-50 dark:bg-amber-900/25 text-amber-600 dark:text-amber-400',
   };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+    <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-gray-500">{title}</p>
-          <p className="text-2xl font-bold text-gray-900 mt-1 truncate">{value}</p>
+          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">{title}</p>
+          <p className="text-2xl font-bold text-gray-900 dark:text-gray-100 mt-1 truncate">{value}</p>
           <p className="text-xs text-gray-400 mt-1 truncate" title={hint}>
             {hint}
           </p>

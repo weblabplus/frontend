@@ -1,5 +1,6 @@
 'use client';
 
+import { t } from '@/lib/i18n';
 import { useState, useEffect } from 'react';
 import { User, Plus, Loader2, Search, X, UserPlus, Calendar, Ruler, Weight, Hash } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -57,7 +58,7 @@ export function PatientSelector({ value, onChange }: PatientSelectorProps) {
 
   const handleCreatePatient = async () => {
     if (!newFirstName || !newLastName || !newDob) {
-      setError('Συμπληρώστε όνομα, επώνυμο και ημ. γέννησης');
+      setError(t("Συμπληρώστε όνομα, επώνυμο και ημ. γέννησης"));
       return;
     }
 
@@ -82,7 +83,7 @@ export function PatientSelector({ value, onChange }: PatientSelectorProps) {
       setShowNewForm(false);
       resetForm();
     } catch (err: any) {
-      setError(err.message || 'Σφάλμα δημιουργίας ασθενούς');
+      setError(err.message || t("Σφάλμα δημιουργίας ασθενούς"));
     } finally {
       setCreating(false);
     }
@@ -113,25 +114,25 @@ export function PatientSelector({ value, onChange }: PatientSelectorProps) {
     <div className="space-y-3">
       {/* Selected Patient Display */}
       {selectedPatient ? (
-        <div className="flex items-center justify-between p-3 bg-primary-50 border border-primary-200 rounded-lg">
+        <div className="flex items-center justify-between p-3 bg-primary-50 dark:bg-primary-900/30 border border-primary-200 dark:border-primary-800 rounded-lg">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center">
-              <User className="w-5 h-5 text-primary-600" />
+            <div className="w-10 h-10 rounded-full bg-primary-100 dark:bg-primary-900/50 flex items-center justify-center">
+              <User className="w-5 h-5 text-primary-600 dark:text-primary-400" />
             </div>
             <div>
-              <p className="font-medium text-gray-900">
+              <p className="font-medium text-gray-900 dark:text-gray-100">
                 {selectedPatient.firstName} {selectedPatient.lastName}
               </p>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-gray-500 dark:text-gray-400">
                 {genderLabel(selectedPatient.gender)} · {selectedPatient.dateOfBirth}
-                {selectedPatient.amka && <span className="ml-1">· ΑΜΚΑ: {selectedPatient.amka}</span>}
+                {selectedPatient.amka && <span className="ml-1">{t("· ΑΜΚΑ:")} {selectedPatient.amka}</span>}
               </p>
             </div>
           </div>
           <button
             onClick={() => onChange('')}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
-            title="Αλλαγή ασθενούς"
+            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+            title={t("Αλλαγή ασθενούς")}
           >
             <X className="w-5 h-5" />
           </button>
@@ -145,34 +146,34 @@ export function PatientSelector({ value, onChange }: PatientSelectorProps) {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Αναζήτηση ασθενούς..."
+              placeholder={t("Αναζήτηση ασθενούς...")}
               className="input-field pl-10 pr-4"
             />
           </div>
 
           {/* Patient List */}
-          <div className="border border-gray-200 rounded-lg divide-y divide-gray-100 max-h-48 overflow-y-auto">
+          <div className="border border-gray-200 dark:border-gray-700 rounded-lg divide-y divide-gray-100 dark:divide-gray-700 max-h-48 overflow-y-auto">
             {loading ? (
               <div className="flex items-center justify-center py-6">
                 <Loader2 className="w-5 h-5 animate-spin text-gray-400" />
-                <span className="ml-2 text-sm text-gray-500">Φόρτωση...</span>
+                <span className="ml-2 text-sm text-gray-500 dark:text-gray-400">{t("Φόρτωση...")}</span>
               </div>
             ) : filteredPatients.length === 0 ? (
               <div className="py-6 text-center text-sm text-gray-400">
-                {search ? 'Δεν βρέθηκαν ασθενείς' : 'Δεν υπάρχουν ασθενείς'}
+                {search ? t("Δεν βρέθηκαν ασθενείς") : t("Δεν υπάρχουν ασθενείς")}
               </div>
             ) : (
               filteredPatients.map(patient => (
                 <button
                   key={patient.id}
                   onClick={() => onChange(patient.id, patient)}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50 transition-colors text-left"
+                  className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors text-left"
                 >
-                  <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
-                    <User className="w-4 h-4 text-gray-500" />
+                  <div className="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center shrink-0">
+                    <User className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-gray-900 truncate">
+                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
                       {patient.firstName} {patient.lastName}
                     </p>
                     <p className="text-xs text-gray-400">
@@ -187,12 +188,12 @@ export function PatientSelector({ value, onChange }: PatientSelectorProps) {
             {/* Add New Patient Button */}
             <button
               onClick={() => { setShowNewForm(!showNewForm); resetForm(); }}
-              className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-primary-50 transition-colors text-primary-600"
+              className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-primary-50 dark:hover:bg-primary-900/30 transition-colors text-primary-600 dark:text-primary-400"
             >
-              <div className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900/50 flex items-center justify-center shrink-0">
                 <UserPlus className="w-4 h-4" />
               </div>
-              <span className="text-sm font-medium">Νέος ασθενής</span>
+              <span className="text-sm font-medium">{t("Νέος ασθενής")}</span>
             </button>
           </div>
         </>
@@ -200,42 +201,40 @@ export function PatientSelector({ value, onChange }: PatientSelectorProps) {
 
       {/* New Patient Form */}
       {showNewForm && (
-        <div className="border border-primary-200 rounded-lg p-4 bg-primary-50/50 space-y-3">
-          <h4 className="font-medium text-sm text-gray-700 flex items-center gap-2">
-            <UserPlus className="w-4 h-4 text-primary-600" />
-            Νέος Ασθενής
-          </h4>
+        <div className="border border-primary-200 dark:border-primary-800 rounded-lg p-4 bg-primary-50/50 dark:bg-primary-900/20 space-y-3">
+          <h4 className="font-medium text-sm text-gray-700 dark:text-gray-200 flex items-center gap-2">
+            <UserPlus className="w-4 h-4 text-primary-600 dark:text-primary-400" />
+            {t("Νέος Ασθενής")}</h4>
 
           {error && (
-            <p className="text-sm text-red-600 bg-red-50 p-2 rounded">{error}</p>
+            <p className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/25 p-2 rounded">{error}</p>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Όνομα *</label>
+              <label className="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">{t("Όνομα *")}</label>
               <input
                 type="text"
                 value={newFirstName}
                 onChange={(e) => setNewFirstName(e.target.value)}
                 className="input-field text-sm"
-                placeholder="π.χ. Ιωάννης"
+                placeholder={t("π.χ. Ιωάννης")}
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Επώνυμο *</label>
+              <label className="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">{t("Επώνυμο *")}</label>
               <input
                 type="text"
                 value={newLastName}
                 onChange={(e) => setNewLastName(e.target.value)}
                 className="input-field text-sm"
-                placeholder="π.χ. Παπαδόπουλος"
+                placeholder={t("π.χ. Παπαδόπουλος")}
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">
+              <label className="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">
                 <Calendar className="w-3 h-3 inline mr-1" />
-                Ημ. Γέννησης *
-              </label>
+                {t("Ημ. Γέννησης *")}</label>
               <input
                 type="date"
                 value={newDob}
@@ -244,28 +243,27 @@ export function PatientSelector({ value, onChange }: PatientSelectorProps) {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Φύλο</label>
+              <label className="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">{t("Φύλο")}</label>
               <select
                 value={newGender}
                 onChange={(e) => setNewGender(e.target.value as 'MALE' | 'FEMALE' | 'OTHER')}
                 className="input-field text-sm"
               >
-                <option value="MALE">♂ Άνδρας</option>
-                <option value="FEMALE">♀ Γυναίκα</option>
-                <option value="OTHER">⚧ Άλλο</option>
+                <option value="MALE">{t("♂ Άνδρας")}</option>
+                <option value="FEMALE">{t("♀ Γυναίκα")}</option>
+                <option value="OTHER">{t("⚧ Άλλο")}</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">
+              <label className="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">
                 <Hash className="w-3 h-3 inline mr-1" />
-                ΑΜΚΑ
-              </label>
+                {t("ΑΜΚΑ")}</label>
               <input
                 type="text"
                 value={newAmka}
                 onChange={(e) => setNewAmka(e.target.value.replace(/\D/g, '').slice(0, 11))}
                 className="input-field text-sm"
-                placeholder="11 ψηφία"
+                placeholder={t("11 ψηφία")}
                 maxLength={11}
               />
             </div>
@@ -282,14 +280,13 @@ export function PatientSelector({ value, onChange }: PatientSelectorProps) {
               ) : (
                 <Plus className="w-4 h-4" />
               )}
-              {creating ? 'Δημιουργία...' : 'Δημιουργία'}
+              {creating ? t("Δημιουργία...") : t("Δημιουργία")}
             </button>
             <button
               onClick={() => { setShowNewForm(false); resetForm(); }}
               className="btn-secondary text-sm"
             >
-              Άκυρο
-            </button>
+              {t("Άκυρο")}</button>
           </div>
         </div>
       )}

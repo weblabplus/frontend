@@ -1,5 +1,6 @@
 'use client';
 
+import { t, trMap, dateLocale } from '@/lib/i18n';
 import { useState, useEffect, useMemo } from 'react';
 import { Plus, Loader2, User, Calendar, Trash2, AlertCircle, Search, Pencil, Save, X, FileText, Stethoscope, ChevronDown, ChevronRight, ExternalLink, Building2, RotateCcw, Printer, Barcode } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -45,7 +46,7 @@ interface Referral {
   updatedAt: string;
 }
 
-const referralStatusLabels: Record<string, string> = {
+const referralStatusLabels: Record<string, string> = trMap({
   pending: 'Εκκρεμεί',
   sent: 'Απεστάλη',
   received: 'Παραλήφθηκε',
@@ -53,30 +54,30 @@ const referralStatusLabels: Record<string, string> = {
   fully_executed: 'Σε εξέλιξη - Ολικώς Εκτελεσμένο',
   completed: 'Ολοκληρώθηκε',
   cancelled: 'Ακυρώθηκε',
-};
+});
 
 const referralStatusColors: Record<string, string> = {
-  pending: 'bg-yellow-100 text-yellow-700',
-  sent: 'bg-blue-100 text-blue-700',
-  received: 'bg-purple-100 text-purple-700',
-  partially_executed: 'bg-amber-100 text-amber-800',
-  fully_executed: 'bg-sky-100 text-sky-800',
-  completed: 'bg-green-100 text-green-700',
-  cancelled: 'bg-red-100 text-red-700',
+  pending: 'bg-yellow-100 dark:bg-yellow-900/40 text-yellow-700 dark:text-yellow-300',
+  sent: 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300',
+  received: 'bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300',
+  partially_executed: 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200',
+  fully_executed: 'bg-sky-100 dark:bg-sky-900/40 text-sky-800 dark:text-sky-200',
+  completed: 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300',
+  cancelled: 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300',
 };
 
-const visitStatusLabels: Record<string, string> = {
+const visitStatusLabels: Record<string, string> = trMap({
   scheduled: 'Προγραμματισμένη',
   in_progress: 'Σε εξέλιξη',
   completed: 'Ολοκληρωμένη',
   cancelled: 'Ακυρωμένη',
-};
+});
 
 const visitStatusColors: Record<string, string> = {
-  scheduled: 'bg-blue-100 text-blue-700',
-  in_progress: 'bg-yellow-100 text-yellow-700',
-  completed: 'bg-green-100 text-green-700',
-  cancelled: 'bg-red-100 text-red-700',
+  scheduled: 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300',
+  in_progress: 'bg-yellow-100 dark:bg-yellow-900/40 text-yellow-700 dark:text-yellow-300',
+  completed: 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300',
+  cancelled: 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300',
 };
 
 const specialties = [
@@ -170,7 +171,7 @@ export default function ReferralsPage() {
     setFormError(null);
 
     if (!selectedVisitId || !specialty || !reason || !referralDate) {
-      setFormError('Συμπληρώστε όλα τα υποχρεωτικά πεδία (Επίσκεψη, Ειδικότητα, Λόγος, Ημερομηνία)');
+      setFormError(t("Συμπληρώστε όλα τα υποχρεωτικά πεδία (Επίσκεψη, Ειδικότητα, Λόγος, Ημερομηνία)"));
       return;
     }
 
@@ -221,7 +222,7 @@ export default function ReferralsPage() {
     setFormError(null);
 
     if (!editingId || !editSpecialty || !editReason || !editReferralDate) {
-      setFormError('Συμπληρώστε όλα τα υποχρεωτικά πεδία');
+      setFormError(t("Συμπληρώστε όλα τα υποχρεωτικά πεδία"));
       return;
     }
 
@@ -254,7 +255,7 @@ export default function ReferralsPage() {
     const esc = (value?: string) =>
       String(value ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
     win.document.write(`<!doctype html><html lang="el"><head><meta charset="utf-8" />
-<title>Παραπεμπτικό ${esc(referral.id)}</title>
+<title>${t("Παραπεμπτικό")} ${esc(referral.id)}</title>
 <style>
   body { font-family: "Segoe UI", Arial, sans-serif; padding: 24px; color: #111827; }
   h1 { font-size: 18px; margin: 0 0 4px; }
@@ -267,31 +268,31 @@ export default function ReferralsPage() {
   .code { font-family: Consolas, monospace; font-size: 12px; }
   @media print { body { padding: 8px; } }
 </style></head><body>
-  <h1>Παραπεμπτικό εξετάσεων</h1>
-  <p class="muted">Εκτύπωση ${new Date().toLocaleString('el-GR')}</p>
+  <h1>${t("Παραπεμπτικό εξετάσεων")}</h1>
+  <p class="muted">${t("Εκτύπωση")} ${new Date().toLocaleString(dateLocale())}</p>
 
   <div class="section">
-    <h3>Στοιχεία ασθενούς</h3>
-    <p><span class="label">Ονοματεπώνυμο:</span> ${esc(referral.patientName || '-')}</p>
+    <h3>${t("Στοιχεία ασθενούς")}</h3>
+    <p><span class="label">${t("Ονοματεπώνυμο:")}</span> ${esc(referral.patientName || '-')}</p>
   </div>
 
   <div class="section">
-    <h3>Στοιχεία παραπεμπτικού</h3>
-    <p><span class="label">Ειδικότητα:</span> ${esc(referral.specialty || '-')}</p>
-    <p><span class="label">Αιτιολογία:</span> ${esc(referral.reason || '-')}</p>
-    <p><span class="label">Ημερομηνία:</span> ${esc(referral.referralDate || '-')}</p>
-    <p><span class="label">Νοσοκομείο:</span> ${esc(referral.hospital || '-')}</p>
-    <p><span class="label">Κατάσταση:</span> ${esc(referralStatusLabels[referral.status] || referral.status)}</p>
-    <p><span class="label">Παρατηρήσεις:</span> ${esc(referral.notes || '-')}</p>
+    <h3>${t("Στοιχεία παραπεμπτικού")}</h3>
+    <p><span class="label">${t("Ειδικότητα:")}</span> ${esc(referral.specialty || '-')}</p>
+    <p><span class="label">${t("Αιτιολογία:")}</span> ${esc(referral.reason || '-')}</p>
+    <p><span class="label">${t("Ημερομηνία:")}</span> ${esc(referral.referralDate || '-')}</p>
+    <p><span class="label">${t("Νοσοκομείο:")}</span> ${esc(referral.hospital || '-')}</p>
+    <p><span class="label">${t("Κατάσταση:")}</span> ${esc(referralStatusLabels[referral.status] || referral.status)}</p>
+    <p><span class="label">${t("Παρατηρήσεις:")}</span> ${esc(referral.notes || '-')}</p>
   </div>
 
   <div class="section">
-    <h3>Barcode &amp; κωδικός για τον αναλυτή</h3>
-    <p><span class="label">Barcode παραπεμπτικού:</span>
+    <h3>${t("Barcode &amp; κωδικός για τον αναλυτή")}</h3>
+    <p><span class="label">${t("Barcode παραπεμπτικού:")}</span>
       <span class="barcode">${esc(referral.barcode || '—')}</span></p>
-    <p><span class="label">Κωδικός παραπεμπτικού:</span>
+    <p><span class="label">${t("Κωδικός παραπεμπτικού:")}</span>
       <span class="code">${esc(referral.id)}</span></p>
-    <p class="muted">Ο αναλυτής κάνει host query με τον κωδικό παραπεμπτικού.</p>
+    <p class="muted">${t("Ο αναλυτής κάνει host query με τον κωδικό παραπεμπτικού.")}</p>
   </div>
   <script>window.onload = function () { window.print(); };</script>
 </body></html>`);
@@ -301,12 +302,12 @@ export default function ReferralsPage() {
   const handleDelete = async (id: string, status?: string) => {    // Εκτελεσμένα παραπεμπτικά δεν διαγράφονται
     if (status === 'partially_executed' || status === 'fully_executed') {
       setError(
-        'Το παραπεμπτικό είναι εκτελεσμένο στον φορέα και δεν μπορεί να διαγραφεί. ' +
-          'Ακυρώστε πρώτα την εκτέλεση.'
+        t("Το παραπεμπτικό είναι εκτελεσμένο στον φορέα και δεν μπορεί να διαγραφεί. ") +
+          t("Ακυρώστε πρώτα την εκτέλεση.")
       );
       return;
     }
-    if (!confirm('Είστε βέβαιοι ότι θέλετε να διαγράψετε αυτό το παραπεμπτικό;')) return;
+    if (!confirm(t("Είστε βέβαιοι ότι θέλετε να διαγράψετε αυτό το παραπεμπτικό;"))) return;
     try {
       await api.deleteReferral(id);
       setReferrals(prev => prev.filter(r => r.id !== id));
@@ -321,8 +322,8 @@ export default function ReferralsPage() {
     const isFull = referral.status === 'fully_executed';
     const ok = confirm(
       isFull
-        ? 'Ακύρωση ολικής εκτέλεσης του παραπεμπτικού στον φορέα (ΗΔΙΚΑ);'
-        : 'Ακύρωση μερικής εκτέλεσης του παραπεμπτικού στον φορέα (ΗΔΙΚΑ);'
+        ? t("Ακύρωση ολικής εκτέλεσης του παραπεμπτικού στον φορέα (ΗΔΙΚΑ);")
+        : t("Ακύρωση μερικής εκτέλεσης του παραπεμπτικού στον φορέα (ΗΔΙΚΑ);")
     );
     if (!ok) return;
 
@@ -336,8 +337,8 @@ export default function ReferralsPage() {
     } catch (err: any) {
       setError(
         err.code === 'RESULTS_ENTERED' || err.status === 409
-          ? 'Δεν είναι δυνατή η ακύρωση: έχουν ήδη καταχωρηθεί αποτελέσματα στις εξετάσεις.'
-          : err.message || 'Αποτυχία ακύρωσης εκτέλεσης.'
+          ? t("Δεν είναι δυνατή η ακύρωση: έχουν ήδη καταχωρηθεί αποτελέσματα στις εξετάσεις.")
+          : err.message || t("Αποτυχία ακύρωσης εκτέλεσης.")
       );
     } finally {
       setCancelingId(null);
@@ -371,31 +372,30 @@ export default function ReferralsPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <FileText className="w-7 h-7 text-primary-600" />
-            Παραπεμπτικά
-          </h1>
-          <p className="text-gray-500 mt-1">Διαχείριση παραπεμπτικών ανά επίσκεψη</p>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
+            <FileText className="w-7 h-7 text-primary-600 dark:text-primary-400 shrink-0" />
+            {t("Παραπεμπτικά")}</h1>
+          <p className="text-gray-500 dark:text-gray-400 mt-1">{t("Διαχείριση παραπεμπτικών ανά επίσκεψη")}</p>
         </div>
         <button
           onClick={() => { resetForm(); setShowForm(!showForm); }}
           disabled={visits.length === 0}
-          className="flex items-center gap-2 bg-primary-600 text-white px-4 py-2.5 rounded-lg hover:bg-primary-700 transition-colors font-medium text-sm shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-          title={visits.length === 0 ? 'Απαιτείται πρώτα καταχώρηση επίσκεψης' : ''}
+          className="flex items-center gap-2 bg-primary-600 text-white px-4 py-2.5 rounded-lg hover:bg-primary-700 transition-colors font-medium text-sm shadow-sm disabled:opacity-50 disabled:cursor-not-allowed shrink-0 whitespace-nowrap"
+          title={visits.length === 0 ? t("Απαιτείται πρώτα καταχώρηση επίσκεψης") : ''}
         >
           <Plus className="w-4 h-4" />
-          {showForm ? 'Απόκρυψη φόρμας' : 'Νέο Παραπεμπτικό'}
+          {showForm ? t("Απόκρυψη φόρμας") : t("Νέο Παραπεμπτικό")}
         </button>
       </div>
 
       {/* Error banner */}
       {error && (
-        <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2 text-red-700 text-sm">
+        <div className="mb-4 p-4 bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800 rounded-lg flex items-center gap-2 text-red-700 dark:text-red-300 text-sm">
           <AlertCircle className="w-4 h-4 shrink-0" />
           {error}
-          <button onClick={() => setError(null)} className="ml-auto text-red-400 hover:text-red-600">
+          <button onClick={() => setError(null)} className="ml-auto text-red-400 hover:text-red-600 dark:hover:text-red-400">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -403,85 +403,82 @@ export default function ReferralsPage() {
 
       {/* No visits warning */}
       {!loading && visits.length === 0 && (
-        <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-lg flex items-center gap-3 text-amber-700 text-sm">
+        <div className="mb-6 p-4 bg-amber-50 dark:bg-amber-900/25 border border-amber-200 dark:border-amber-800 rounded-lg flex items-center gap-3 text-amber-700 dark:text-amber-300 text-sm">
           <AlertCircle className="w-5 h-5 shrink-0" />
           <div>
-            <p className="font-medium">Δεν υπάρχουν επισκέψεις</p>
-            <p>Πρέπει πρώτα να καταχωρήσετε μια επίσκεψη από την καρτέλα «Επισκέψεις» για να δημιουργήσετε παραπεμπτικά.</p>
+            <p className="font-medium">{t("Δεν υπάρχουν επισκέψεις")}</p>
+            <p>{t("Πρέπει πρώτα να καταχωρήσετε μια επίσκεψη από την καρτέλα «Επισκέψεις» για να δημιουργήσετε παραπεμπτικά.")}</p>
           </div>
         </div>
       )}
 
       {/* Create Form */}
       {showForm && (
-        <div className="mb-6 p-6 bg-white rounded-xl border border-gray-200 shadow-sm">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-            <FileText className="w-5 h-5 text-primary-600" />
-            Νέο Παραπεμπτικό
-          </h3>
+        <div className="mb-6 p-4 sm:p-6 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
+            <FileText className="w-5 h-5 text-primary-600 dark:text-primary-400" />
+            {t("Νέο Παραπεμπτικό")}</h3>
           <form onSubmit={handleCreate} className="space-y-4">
             {formError && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex items-center gap-2">
+              <div className="p-3 bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm flex items-center gap-2">
                 <AlertCircle className="w-4 h-4" />
                 {formError}
               </div>
             )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
                   <Stethoscope className="w-3.5 h-3.5 inline mr-1" />
-                  Επίσκεψη *
-                </label>
+                  {t("Επίσκεψη *")}</label>
                 <select
                   value={selectedVisitId}
                   onChange={(e) => handleVisitSelect(e.target.value)}
                   className="input-field"
                   required
                 >
-                  <option value="">-- Επιλέξτε επίσκεψη --</option>
+                  <option value="">{t("-- Επιλέξτε επίσκεψη --")}</option>
                   {visits.map(v => (
                     <option key={v.id} value={v.id}>
-                      {v.patientName || 'Άγνωστος'} — {new Date(v.visitDate).toLocaleDateString('el-GR')} — {v.reason}
+                      {v.patientName || t("Άγνωστος")} — {new Date(v.visitDate).toLocaleDateString(dateLocale())} — {v.reason}
                     </option>
                   ))}
                 </select>
-                <p className="text-xs text-gray-400 mt-1">Κάθε παραπεμπτικό πρέπει να συνδέεται με μια επίσκεψη</p>
+                <p className="text-xs text-gray-400 mt-1">{t("Κάθε παραπεμπτικό πρέπει να συνδέεται με μια επίσκεψη")}</p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Ειδικότητα *</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Ειδικότητα *")}</label>
                 <select
                   value={specialty}
                   onChange={(e) => setSpecialty(e.target.value)}
                   className="input-field"
                   required
                 >
-                  <option value="">-- Επιλέξτε ειδικότητα --</option>
+                  <option value="">{t("-- Επιλέξτε ειδικότητα --")}</option>
                   {specialties.map(s => (
-                    <option key={s} value={s}>{s}</option>
+                    <option key={s} value={s}>{t(s)}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Κατάσταση</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Κατάσταση")}</label>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as Referral['status'])}
                   className="input-field"
                 >
-                  <option value="pending">⏳ Εκκρεμεί</option>
-                  <option value="sent">📤 Απεστάλη</option>
-                  <option value="received">📥 Παραλήφθηκε</option>
-                  <option value="partially_executed">🔄 Σε εξέλιξη - Μερικώς Εκτελεσμένο</option>
-                  <option value="fully_executed">🔄 Σε εξέλιξη - Ολικώς Εκτελεσμένο</option>
-                  <option value="completed">✅ Ολοκληρώθηκε</option>
-                  <option value="cancelled">❌ Ακυρώθηκε</option>
+                  <option value="pending">{t("⏳ Εκκρεμεί")}</option>
+                  <option value="sent">{t("📤 Απεστάλη")}</option>
+                  <option value="received">{t("📥 Παραλήφθηκε")}</option>
+                  <option value="partially_executed">{t("🔄 Σε εξέλιξη - Μερικώς Εκτελεσμένο")}</option>
+                  <option value="fully_executed">{t("🔄 Σε εξέλιξη - Ολικώς Εκτελεσμένο")}</option>
+                  <option value="completed">{t("✅ Ολοκληρώθηκε")}</option>
+                  <option value="cancelled">{t("❌ Ακυρώθηκε")}</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
                   <Calendar className="w-3.5 h-3.5 inline mr-1" />
-                  Ημερομηνία Παραπεμπτικού *
-                </label>
+                  {t("Ημερομηνία Παραπεμπτικού *")}</label>
                 <input
                   type="date"
                   value={referralDate}
@@ -491,36 +488,35 @@ export default function ReferralsPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
                   <Building2 className="w-3.5 h-3.5 inline mr-1" />
-                  Νοσοκομείο / Κλινική
-                </label>
+                  {t("Νοσοκομείο / Κλινική")}</label>
                 <input
                   type="text"
                   value={hospital}
                   onChange={(e) => setHospital(e.target.value)}
                   className="input-field"
-                  placeholder="π.χ. Γενικό Νοσοκομείο Αθηνών"
+                  placeholder={t("π.χ. Γενικό Νοσοκομείο Αθηνών")}
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Λόγος Παραπομπής *</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Λόγος Παραπομπής *")}</label>
                 <input
                   type="text"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   className="input-field"
-                  placeholder="π.χ. Υπερηχογράφημα καρδιάς, Αξονική θώρακος"
+                  placeholder={t("π.χ. Υπερηχογράφημα καρδιάς, Αξονική θώρακος")}
                   required
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Σημειώσεις</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Σημειώσεις")}</label>
                 <textarea
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   className="input-field min-h-[70px]"
-                  placeholder="Κλινικές πληροφορίες, ευρήματα..."
+                  placeholder={t("Κλινικές πληροφορίες, ευρήματα...")}
                   rows={2}
                 />
               </div>
@@ -532,15 +528,14 @@ export default function ReferralsPage() {
                 className="flex items-center gap-2 bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition-colors font-medium text-sm disabled:opacity-50"
               >
                 {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-                {creating ? 'Δημιουργία...' : 'Δημιουργία'}
+                {creating ? t("Δημιουργία...") : t("Δημιουργία")}
               </button>
               <button
                 type="button"
                 onClick={() => { setShowForm(false); resetForm(); }}
-                className="text-gray-500 hover:text-gray-700 text-sm"
+                className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 text-sm"
               >
-                Άκυρο
-              </button>
+                {t("Άκυρο")}</button>
             </div>
           </form>
         </div>
@@ -554,7 +549,7 @@ export default function ReferralsPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="input-field pl-9"
-          placeholder="Αναζήτηση σε επισκέψεις και παραπεμπτικά..."
+          placeholder={t("Αναζήτηση σε επισκέψεις και παραπεμπτικά...")}
         />
       </div>
 
@@ -562,16 +557,15 @@ export default function ReferralsPage() {
       {loading && (
         <div className="flex items-center justify-center py-12 text-gray-400 gap-2">
           <Loader2 className="w-5 h-5 animate-spin" />
-          Φόρτωση δεδομένων...
-        </div>
+          {t("Φόρτωση δεδομένων...")}</div>
       )}
 
       {/* Empty search */}
       {!loading && visits.length > 0 && filteredVisits.length === 0 && (
-        <div className="text-center py-16 bg-gray-50 rounded-xl border border-dashed border-gray-300">
-          <Search className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-          <p className="text-gray-500 font-medium">Δεν βρέθηκαν αποτελέσματα</p>
-          <p className="text-gray-400 text-sm mt-1">Δοκιμάστε διαφορετικό όρο αναζήτησης</p>
+        <div className="text-center py-16 bg-gray-50 dark:bg-gray-900 rounded-xl border border-dashed border-gray-300 dark:border-gray-600">
+          <Search className="w-12 h-12 text-gray-300 dark:text-gray-500 mx-auto mb-3" />
+          <p className="text-gray-500 dark:text-gray-400 font-medium">{t("Δεν βρέθηκαν αποτελέσματα")}</p>
+          <p className="text-gray-400 text-sm mt-1">{t("Δοκιμάστε διαφορετικό όρο αναζήτησης")}</p>
         </div>
       )}
 
@@ -581,38 +575,39 @@ export default function ReferralsPage() {
         const isExpanded = expandedVisits.has(visit.id) || search.length > 0;
 
         return (
-          <div key={visit.id} className="mb-3 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div key={visit.id} className="mb-3 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
             {/* Visit Header */}
             <button
               onClick={() => toggleVisit(visit.id)}
-              className="w-full p-4 flex items-center justify-between hover:bg-gray-50 transition-colors text-left"
+              className="w-full p-4 flex items-center justify-between gap-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors text-left"
             >
-              <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center shrink-0">
-                  <Stethoscope className="w-5 h-5 text-primary-600" />
+              <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+                <div className="w-10 h-10 rounded-full bg-primary-100 dark:bg-primary-900/50 flex items-center justify-center shrink-0">
+                  <Stethoscope className="w-5 h-5 text-primary-600 dark:text-primary-400" />
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="font-medium text-gray-900">
-                      {visit.patientName || 'Άγνωστος'}
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="font-medium text-gray-900 dark:text-gray-100 break-words">
+                      {visit.patientName || t("Άγνωστος")}
                     </p>
                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${visitStatusColors[visit.status]}`}>
                       {visitStatusLabels[visit.status]}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-gray-500 mt-0.5">
+                  <div className="flex items-center gap-2 flex-wrap text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                     <span className="flex items-center gap-1">
-                      <Calendar className="w-3 h-3" />
-                      {new Date(visit.visitDate).toLocaleDateString('el-GR')}
+                      <Calendar className="w-3 h-3 shrink-0" />
+                      {new Date(visit.visitDate).toLocaleDateString(dateLocale())}
                     </span>
                     <span>·</span>
-                    <span>{visit.reason}</span>
+                    <span className="break-words">{visit.reason}</span>
                   </div>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
-                <span className={`text-xs px-2 py-1 rounded-full font-medium ${refCountByVisit(visit.id) > 0 ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-500'}`}>
-                  {refCountByVisit(visit.id)} {refCountByVisit(visit.id) === 1 ? 'παραπεμπτικό' : 'παραπεμπτικά'}
+              <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                <span className={`text-xs px-2 py-1 rounded-full font-medium whitespace-nowrap ${refCountByVisit(visit.id) > 0 ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300' : 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400'}`}>
+                  {refCountByVisit(visit.id)}
+                  <span className="hidden sm:inline"> {refCountByVisit(visit.id) === 1 ? t("παραπεμπτικό") : t("παραπεμπτικά")}</span>
                 </span>
                 {isExpanded ? <ChevronDown className="w-5 h-5 text-gray-400" /> : <ChevronRight className="w-5 h-5 text-gray-400" />}
               </div>
@@ -620,91 +615,88 @@ export default function ReferralsPage() {
 
             {/* Expanded: Referrals list */}
             {isExpanded && (
-              <div className="border-t border-gray-100 bg-gray-50/50">
+              <div className="border-t border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50">
                 {visitReferrals.length === 0 ? (
                   <div className="p-6 text-center text-gray-400 text-sm">
-                    <FileText className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-                    Δεν υπάρχουν παραπεμπτικά για αυτή την επίσκεψη
-                  </div>
+                    <FileText className="w-8 h-8 mx-auto mb-2 text-gray-300 dark:text-gray-500" />
+                    {t("Δεν υπάρχουν παραπεμπτικά για αυτή την επίσκεψη")}</div>
                 ) : (
-                  <div className="divide-y divide-gray-100">
+                  <div className="divide-y divide-gray-100 dark:divide-gray-700">
                     {visitReferrals.map(referral => (
-                      <div key={referral.id} className="p-4 pl-12">
+                      <div key={referral.id} className="p-4 sm:pl-12">
                         {editingId === referral.id ? (
                           /* Edit Mode */
                           <form onSubmit={handleUpdate} className="space-y-3">
                             {formError && (
-                              <div className="p-2 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex items-center gap-2">
+                              <div className="p-2 bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm flex items-center gap-2">
                                 <AlertCircle className="w-4 h-4" />
                                 {formError}
                               </div>
                             )}
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                               <div>
-                                <label className="block text-xs font-medium text-gray-700 mb-1">Ειδικότητα *</label>
+                                <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Ειδικότητα *")}</label>
                                 <select value={editSpecialty} onChange={(e) => setEditSpecialty(e.target.value)} className="input-field text-sm">
-                                  <option value="">-- Επιλέξτε --</option>
-                                  {specialties.map(s => <option key={s} value={s}>{s}</option>)}
+                                  <option value="">{t("-- Επιλέξτε --")}</option>
+                                  {specialties.map(s => <option key={s} value={s}>{t(s)}</option>)}
                                 </select>
                               </div>
                               <div>
-                                <label className="block text-xs font-medium text-gray-700 mb-1">Κατάσταση</label>
+                                <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Κατάσταση")}</label>
                                 <select value={editStatus} onChange={(e) => setEditStatus(e.target.value as Referral['status'])} className="input-field text-sm">
-                                  <option value="pending">⏳ Εκκρεμεί</option>
-                                  <option value="sent">📤 Απεστάλη</option>
-                                  <option value="received">📥 Παραλήφθηκε</option>
-                                  <option value="partially_executed">🔄 Σε εξέλιξη - Μερικώς Εκτελεσμένο</option>
-                                  <option value="fully_executed">🔄 Σε εξέλιξη - Ολικώς Εκτελεσμένο</option>
-                                  <option value="completed">✅ Ολοκληρώθηκε</option>
-                                  <option value="cancelled">❌ Ακυρώθηκε</option>
+                                  <option value="pending">{t("⏳ Εκκρεμεί")}</option>
+                                  <option value="sent">{t("📤 Απεστάλη")}</option>
+                                  <option value="received">{t("📥 Παραλήφθηκε")}</option>
+                                  <option value="partially_executed">{t("🔄 Σε εξέλιξη - Μερικώς Εκτελεσμένο")}</option>
+                                  <option value="fully_executed">{t("🔄 Σε εξέλιξη - Ολικώς Εκτελεσμένο")}</option>
+                                  <option value="completed">{t("✅ Ολοκληρώθηκε")}</option>
+                                  <option value="cancelled">{t("❌ Ακυρώθηκε")}</option>
                                 </select>
                               </div>
                               <div>
-                                <label className="block text-xs font-medium text-gray-700 mb-1">Ημερομηνία *</label>
+                                <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Ημερομηνία *")}</label>
                                 <input type="date" value={editReferralDate} onChange={(e) => setEditReferralDate(e.target.value)} className="input-field text-sm" required />
                               </div>
                               <div>
-                                <label className="block text-xs font-medium text-gray-700 mb-1">Νοσοκομείο</label>
+                                <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Νοσοκομείο")}</label>
                                 <input type="text" value={editHospital} onChange={(e) => setEditHospital(e.target.value)} className="input-field text-sm" />
                               </div>
                               <div className="md:col-span-2">
-                                <label className="block text-xs font-medium text-gray-700 mb-1">Λόγος *</label>
+                                <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Λόγος *")}</label>
                                 <input type="text" value={editReason} onChange={(e) => setEditReason(e.target.value)} className="input-field text-sm" required />
                               </div>
                               <div className="md:col-span-2">
-                                <label className="block text-xs font-medium text-gray-700 mb-1">Σημειώσεις</label>
+                                <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Σημειώσεις")}</label>
                                 <textarea value={editNotes} onChange={(e) => setEditNotes(e.target.value)} className="input-field text-sm min-h-[60px]" rows={2} />
                               </div>
                             </div>
                             <div className="flex items-center gap-2">
                               <button type="submit" disabled={saving} className="flex items-center gap-1.5 bg-primary-600 text-white px-3 py-1.5 rounded-lg hover:bg-primary-700 transition-colors text-sm disabled:opacity-50">
                                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                                Αποθήκευση
-                              </button>
-                              <button type="button" onClick={cancelEdit} className="flex items-center gap-1.5 text-gray-500 hover:text-gray-700 px-3 py-1.5 text-sm">
-                                <X className="w-4 h-4" /> Άκυρο
-                              </button>
+                                {t("Αποθήκευση")}</button>
+                              <button type="button" onClick={cancelEdit} className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 px-3 py-1.5 text-sm">
+                                <X className="w-4 h-4" />  {t("Άκυρο")}</button>
                             </div>
                           </form>
                         ) : (
                           /* View Mode */
-                          <div className="flex items-start justify-between">
-                            <div className="flex items-start gap-3">
-                              <div className="w-8 h-8 rounded-lg bg-purple-100 flex items-center justify-center shrink-0 mt-0.5">
-                                <FileText className="w-4 h-4 text-purple-600" />
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-start gap-2 sm:gap-3 min-w-0 flex-1">
+                              <div className="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-900/40 flex items-center justify-center shrink-0 mt-0.5">
+                                <FileText className="w-4 h-4 text-purple-600 dark:text-purple-400" />
                               </div>
-                              <div>
+                              <div className="min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <p className="font-medium text-gray-800 text-sm">{referral.specialty}</p>
+                                  <p className="font-medium text-gray-800 dark:text-gray-200 text-sm">{referral.specialty}</p>
                                   <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${referralStatusColors[referral.status]}`}>
                                     {referralStatusLabels[referral.status]}
                                   </span>
                                 </div>
-                                <p className="text-sm text-gray-600 mt-0.5">{referral.reason}</p>
+                                <p className="text-sm text-gray-600 dark:text-gray-300 mt-0.5 break-words">{referral.reason}</p>
                                 <div className="flex items-center gap-2 text-xs text-gray-400 mt-1 flex-wrap">
                                   <span className="flex items-center gap-1">
                                     <Calendar className="w-3 h-3" />
-                                    {new Date(referral.referralDate).toLocaleDateString('el-GR')}
+                                    {new Date(referral.referralDate).toLocaleDateString(dateLocale())}
                                   </span>
                                   {referral.hospital && (
                                     <>
@@ -720,46 +712,45 @@ export default function ReferralsPage() {
                                   <p className="text-xs text-gray-400 mt-1 italic">"{referral.notes}"</p>
                                 )}
                                 <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
-                                  <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 px-1.5 py-0.5 font-medium text-sky-700 ring-1 ring-inset ring-sky-100">
-                                    <Barcode className="w-3 h-3" />
-                                    Barcode παραπεμπτικού
-                                  </span>
-                                  <code className="font-mono text-[11px] font-semibold text-gray-700">
+                                  <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-sky-50 dark:bg-sky-900/25 px-1.5 py-0.5 font-medium text-sky-700 dark:text-sky-300 ring-1 ring-inset ring-sky-100 dark:ring-sky-800">
+                                    <Barcode className="w-3 h-3 shrink-0" />
+                                    {t("Barcode παραπεμπτικού")}</span>
+                                  <code className="font-mono text-[11px] font-semibold text-gray-700 dark:text-gray-200 break-all">
                                     {referral.barcode || '—'}
                                   </code>
                                   <button
                                     type="button"
                                     onClick={() => void navigator.clipboard?.writeText(referral.barcode || '')}
-                                    className="p-1 text-gray-300 transition-colors hover:text-primary-500"
-                                    title="Αντιγραφή barcode"
+                                    className="p-1 text-gray-300 dark:text-gray-500 transition-colors hover:text-primary-500 dark:hover:text-primary-400"
+                                    title={t("Αντιγραφή barcode")}
                                   >
                                     <FileText className="w-3 h-3" />
                                   </button>
-                                  <span className="text-gray-300">·</span>
-                                  <span className="text-[11px] text-gray-500">Κωδικός:</span>
-                                  <code className="font-mono text-[11px] text-gray-700">{referral.id}</code>
+                                  <span className="text-gray-300 dark:text-gray-500">·</span>
+                                  <span className="text-[11px] text-gray-500 dark:text-gray-400">{t("Κωδικός:")}</span>
+                                  <code className="font-mono text-[11px] text-gray-700 dark:text-gray-200 break-all">{referral.id}</code>
                                   <button
                                     type="button"
                                     onClick={() => void navigator.clipboard?.writeText(referral.id)}
-                                    className="p-1 text-gray-300 transition-colors hover:text-primary-500"
-                                    title="Αντιγραφή κωδικού (host query)"
+                                    className="p-1 text-gray-300 dark:text-gray-500 transition-colors hover:text-primary-500 dark:hover:text-primary-400"
+                                    title={t("Αντιγραφή κωδικού (host query)")}
                                   >
                                     <FileText className="w-3 h-3" />
                                   </button>
                                 </div>
                               </div>
                             </div>
-                            <div className="flex items-center gap-1 shrink-0 ml-4">
+                            <div className="flex items-center gap-0.5 sm:gap-1 shrink-0 ml-1 sm:ml-4">
                               {(referral.status === 'partially_executed' ||
                                 referral.status === 'fully_executed') && (
                                 <button
                                   onClick={() => handleCancelExecution(referral)}
                                   disabled={cancelingId === referral.id}
-                                  className="p-1.5 text-gray-300 hover:text-amber-500 transition-colors rounded-lg hover:bg-amber-50 disabled:opacity-50"
+                                  className="p-1.5 text-gray-300 dark:text-gray-500 hover:text-amber-500 transition-colors rounded-lg hover:bg-amber-50 dark:hover:bg-amber-900/25 disabled:opacity-50"
                                   title={
                                     referral.status === 'fully_executed'
-                                      ? 'Ακύρωση εκτέλεσης'
-                                      : 'Ακύρωση μερικής εκτέλεσης'
+                                      ? t("Ακύρωση εκτέλεσης")
+                                      : t("Ακύρωση μερικής εκτέλεσης")
                                   }
                                 >
                                   {cancelingId === referral.id ? (
@@ -769,13 +760,13 @@ export default function ReferralsPage() {
                                   )}
                                 </button>
                               )}
-                              <button onClick={() => handlePrintReferral(referral)} className="p-1.5 text-gray-300 hover:text-blue-500 transition-colors rounded-lg hover:bg-blue-50" title="Εκτύπωση παραπεμπτικού">
+                              <button onClick={() => handlePrintReferral(referral)} className="p-1.5 text-gray-300 dark:text-gray-500 hover:text-blue-500 transition-colors rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/25" title={t("Εκτύπωση παραπεμπτικού")}>
                                 <Printer className="w-4 h-4" />
                               </button>
-                              <button onClick={() => startEdit(referral)} className="p-1.5 text-gray-300 hover:text-primary-500 transition-colors rounded-lg hover:bg-primary-50" title="Επεξεργασία">
+                              <button onClick={() => startEdit(referral)} className="p-1.5 text-gray-300 dark:text-gray-500 hover:text-primary-500 dark:hover:text-primary-400 transition-colors rounded-lg hover:bg-primary-50 dark:hover:bg-primary-900/30" title={t("Επεξεργασία")}>
                                 <Pencil className="w-4 h-4" />
                               </button>
-                              <button onClick={() => handleDelete(referral.id, referral.status)} className="p-1.5 text-gray-300 hover:text-red-500 transition-colors rounded-lg hover:bg-red-50" title="Διαγραφή">
+                              <button onClick={() => handleDelete(referral.id, referral.status)} className="p-1.5 text-gray-300 dark:text-gray-500 hover:text-red-500 transition-colors rounded-lg hover:bg-red-50 dark:hover:bg-red-900/25" title={t("Διαγραφή")}>
                                 <Trash2 className="w-4 h-4" />
                               </button>
                             </div>

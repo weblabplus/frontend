@@ -1,5 +1,6 @@
 'use client';
 
+import { t } from '@/lib/i18n';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { loginWithEmail } from '@/lib/auth';
@@ -22,7 +23,7 @@ export default function LoginPage() {
       await loginWithEmail(email, password);
       router.push('/');
     } catch (err: any) {
-      setError(err.message || 'Σφάλμα σύνδεσης');
+      setError(err.message || t("Σφάλμα σύνδεσης"));
     } finally {
       setLoading(false);
     }
@@ -32,26 +33,25 @@ export default function LoginPage() {
     <div className="min-h-[80vh] flex items-center justify-center">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary-100 mb-4">
-            <Stethoscope className="w-8 h-8 text-primary-600" />
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary-100 dark:bg-primary-900/50 mb-4">
+            <Stethoscope className="w-8 h-8 text-primary-600 dark:text-primary-400" />
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">Σύνδεση στο Medisend</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Συνδεθείτε για να διαχειριστείτε τα διαγνωστικά σας δεδομένα
-          </p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t("Σύνδεση στο Medisend")}</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+            {t("Συνδεθείτε για να διαχειριστείτε τα διαγνωστικά σας δεδομένα")}</p>
         </div>
 
         <div className="card">
           {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
+            <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800 rounded-lg flex items-start gap-2">
               <AlertCircle className="w-5 h-5 text-red-500 mt-0.5 shrink-0" />
-              <p className="text-sm text-red-700">{error}</p>
+              <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">Email</label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                 <input
@@ -67,7 +67,7 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Κωδικός</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Κωδικός")}</label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                 <input
@@ -93,23 +93,21 @@ export default function LoginPage() {
               ) : (
                 <Lock className="w-5 h-5" />
               )}
-              {loading ? 'Σύνδεση...' : 'Σύνδεση'}
+              {loading ? t("Σύνδεση...") : t("Σύνδεση")}
             </button>
           </form>
 
           <div className="mt-4 text-center">
-            <p className="text-sm text-gray-500">
-              Δεν έχετε λογαριασμό;{' '}
-              <Link href="/register" className="text-primary-600 hover:text-primary-700 font-medium">
-                Εγγραφή
-              </Link>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              {t("Δεν έχετε λογαριασμό;")}{' '}
+              <Link href="/register" className="text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 font-medium">
+                {t("Εγγραφή")}</Link>
             </p>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-gray-100">
+          <div className="mt-6 pt-4 border-t border-gray-100 dark:border-gray-700">
             <p className="text-xs text-gray-400 text-center">
-              🔐 Η αυθεντικοποίηση γίνεται μέσω Better Auth στη βάση Neon PostgreSQL.
-            </p>
+              {t("🔐 Η αυθεντικοποίηση γίνεται μέσω Better Auth στη βάση Neon PostgreSQL.")}</p>
           </div>
         </div>
       </div>

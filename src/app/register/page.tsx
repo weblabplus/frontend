@@ -1,5 +1,6 @@
 'use client';
 
+import { t } from '@/lib/i18n';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { registerUser } from '@/lib/auth';
@@ -20,7 +21,7 @@ export default function RegisterPage() {
     setError(null);
 
     if (password.length < 6) {
-      setError('Ο κωδικός πρέπει να έχει τουλάχιστον 6 χαρακτήρες');
+      setError(t("Ο κωδικός πρέπει να έχει τουλάχιστον 6 χαρακτήρες"));
       return;
     }
 
@@ -30,7 +31,7 @@ export default function RegisterPage() {
       await registerUser(email, password, displayName, role);
       router.push('/');
     } catch (err: any) {
-      setError(err.message || 'Σφάλμα εγγραφής');
+      setError(err.message || t("Σφάλμα εγγραφής"));
     } finally {
       setLoading(false);
     }
@@ -40,26 +41,25 @@ export default function RegisterPage() {
     <div className="min-h-[80vh] flex items-center justify-center">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary-100 mb-4">
-            <Stethoscope className="w-8 h-8 text-primary-600" />
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary-100 dark:bg-primary-900/50 mb-4">
+            <Stethoscope className="w-8 h-8 text-primary-600 dark:text-primary-400" />
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">Εγγραφή στο Medisend</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Δημιουργήστε τον λογαριασμό σας
-          </p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t("Εγγραφή στο Medisend")}</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+            {t("Δημιουργήστε τον λογαριασμό σας")}</p>
         </div>
 
         <div className="card">
           {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
+            <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800 rounded-lg flex items-start gap-2">
               <AlertCircle className="w-5 h-5 text-red-500 mt-0.5 shrink-0" />
-              <p className="text-sm text-red-700">{error}</p>
+              <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Ονοματεπώνυμο</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Ονοματεπώνυμο")}</label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                 <input
@@ -67,14 +67,14 @@ export default function RegisterPage() {
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   className="input-field pl-10"
-                  placeholder="Δρ. Ιωάννης Παπαδόπουλος"
+                  placeholder={t("Δρ. Ιωάννης Παπαδόπουλος")}
                   required
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">Email</label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                 <input
@@ -90,7 +90,7 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Κωδικός</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Κωδικός")}</label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                 <input
@@ -98,7 +98,7 @@ export default function RegisterPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="input-field pl-10"
-                  placeholder="Τουλάχιστον 6 χαρακτήρες"
+                  placeholder={t("Τουλάχιστον 6 χαρακτήρες")}
                   required
                   autoComplete="new-password"
                   minLength={6}
@@ -107,7 +107,7 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Ρόλος</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Ρόλος")}</label>
               <div className="relative">
                 <UserCheck className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                 <select
@@ -115,8 +115,8 @@ export default function RegisterPage() {
                   onChange={(e) => setRole(e.target.value as 'doctor' | 'lab_technician')}
                   className="input-field pl-10"
                 >
-                  <option value="doctor">👨‍⚕️ Ιατρός</option>
-                  <option value="lab_technician">🔬 Εργαστηριακός Τεχνικός</option>
+                  <option value="doctor">{t("👨‍⚕️ Ιατρός")}</option>
+                  <option value="lab_technician">{t("🔬 Εργαστηριακός Τεχνικός")}</option>
                 </select>
               </div>
             </div>
@@ -131,16 +131,15 @@ export default function RegisterPage() {
               ) : (
                 <UserCheck className="w-5 h-5" />
               )}
-              {loading ? 'Εγγραφή...' : 'Εγγραφή'}
+              {loading ? t("Εγγραφή...") : t("Εγγραφή")}
             </button>
           </form>
 
           <div className="mt-4 text-center">
-            <p className="text-sm text-gray-500">
-              Έχετε ήδη λογαριασμό;{' '}
-              <Link href="/login" className="text-primary-600 hover:text-primary-700 font-medium">
-                Σύνδεση
-              </Link>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              {t("Έχετε ήδη λογαριασμό;")}{' '}
+              <Link href="/login" className="text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 font-medium">
+                {t("Σύνδεση")}</Link>
             </p>
           </div>
         </div>

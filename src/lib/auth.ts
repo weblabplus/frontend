@@ -14,6 +14,8 @@ export interface AuthUser {
   email: string;
   displayName?: string;
   role: 'doctor' | 'lab_technician' | 'admin';
+  language?: 'el' | 'en';
+  theme?: 'light' | 'dark' | 'system';
   createdAt?: string;
 }
 

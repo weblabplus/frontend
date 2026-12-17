@@ -1,5 +1,6 @@
 'use client';
 
+import { t } from '@/lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Download, ExternalLink, Loader2, Printer, X } from 'lucide-react';
 import { escapeHtmlText, openPrintDocument, printPdfBlobUrl } from '@/lib/print-document';
@@ -81,7 +82,7 @@ export default function PdfPreviewModal({ url, fileName, onClose, autoPrint }: P
         }
       } catch (e: any) {
         if (!cancelled) {
-          setError(e?.message || 'Σφάλμα φόρτωσης του PDF');
+          setError(e?.message || t("Σφάλμα φόρτωσης του PDF"));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -139,16 +140,16 @@ export default function PdfPreviewModal({ url, fileName, onClose, autoPrint }: P
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-xl shadow-2xl w-full max-w-4xl h-[90vh] flex flex-col"
+        className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-4xl h-[90vh] flex flex-col"
         onClick={e => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-2 p-3 border-b border-gray-200 shrink-0">
+        <div className="flex items-center justify-between gap-2 p-3 border-b border-gray-200 dark:border-gray-700 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <Printer className="w-4 h-4 text-red-500 shrink-0" />
-            <h3 className="font-semibold text-gray-900 truncate">{fileName}</h3>
+            <h3 className="font-semibold text-gray-900 dark:text-gray-100 truncate">{fileName}</h3>
             {pageCount > 0 && (
               <span className="text-[11px] text-gray-400 shrink-0">
-                ({pageCount} {pageCount === 1 ? 'σελίδα' : 'σελίδες'})
+                ({pageCount} {pageCount === 1 ? t("σελίδα") : t("σελίδες")})
               </span>
             )}
           </div>
@@ -157,19 +158,17 @@ export default function PdfPreviewModal({ url, fileName, onClose, autoPrint }: P
               href={url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
-              title="Άνοιγμα σε νέα καρτέλα"
+              className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+              title={t("Άνοιγμα σε νέα καρτέλα")}
             >
-              <ExternalLink className="w-3.5 h-3.5" /> Νέα καρτέλα
-            </a>
+              <ExternalLink className="w-3.5 h-3.5" />  {t("Νέα καρτέλα")}</a>
             <a
               href={url}
               download={fileName}
-              className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
-              title="Λήψη PDF"
+              className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+              title={t("Λήψη PDF")}
             >
-              <Download className="w-3.5 h-3.5" /> Λήψη
-            </a>
+              <Download className="w-3.5 h-3.5" />  {t("Λήψη")}</a>
             <button
               type="button"
               onClick={handlePrint}
@@ -182,13 +181,12 @@ export default function PdfPreviewModal({ url, fileName, onClose, autoPrint }: P
               ) : (
                 <Printer className="w-3.5 h-3.5" />
               )}
-              Εκτύπωση
-            </button>
+              {t("Εκτύπωση")}</button>
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors"
-              title="Κλείσιμο"
+              className="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+              title={t("Κλείσιμο")}
             >
               <X className="w-5 h-5" />
             </button>
@@ -196,24 +194,22 @@ export default function PdfPreviewModal({ url, fileName, onClose, autoPrint }: P
         </div>
 
         <div
-          className="flex-1 overflow-y-auto bg-gray-100 p-4 rounded-b-xl"
+          className="flex-1 overflow-y-auto bg-gray-100 dark:bg-gray-700 p-4 rounded-b-xl"
           data-testid="pdf-pages"
         >
           {loading && (
-            <div className="flex items-center justify-center gap-2 text-sm text-gray-500 py-12">
-              <Loader2 className="w-4 h-4 animate-spin" /> Φόρτωση PDF…
-            </div>
+            <div className="flex items-center justify-center gap-2 text-sm text-gray-500 dark:text-gray-400 py-12">
+              <Loader2 className="w-4 h-4 animate-spin" />  {t("Φόρτωση PDF…")}</div>
           )}
           {/* Τα canvas προστίθενται imperatively από τον pdf.js renderer */}
           <div ref={pagesRef} />
         </div>
 
         {error && (
-          <div className="px-4 py-3 border-t border-gray-200 text-xs text-red-700 bg-red-50 rounded-b-xl flex items-center gap-2">
+          <div className="px-4 py-3 border-t border-gray-200 dark:border-gray-700 text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900/25 rounded-b-xl flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>
-              Δεν ήταν δυνατή η προβολή μέσα στην εφαρμογή ({error}). Χρησιμοποιήστε «Νέα καρτέλα» ή «Λήψη».
-            </span>
+              {t("Δεν ήταν δυνατή η προβολή μέσα στην εφαρμογή (")}{error}{t("). Χρησιμοποιήστε «Νέα καρτέλα» ή «Λήψη».")}</span>
           </div>
         )}
       </div>

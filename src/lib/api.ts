@@ -3,6 +3,8 @@
  * Υποστηρίζει Firebase Authentication μέσω Bearer token
  */
 
+import { t } from '@/lib/i18n-core';
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
 
 let _getToken: (() => Promise<string | null>) | null = null;
@@ -33,7 +35,7 @@ async function fetchAPI<T>(endpoint: string, options?: RequestInit): Promise<T> 
 
   if (!res.ok) {
     const error = await res.json().catch(() => ({ error: 'Σφάλμα δικτύου' }));
-    const err = new Error(error.error || error.message || `HTTP ${res.status}`) as Error & {
+    const err = new Error(t(error.error || error.message || `HTTP ${res.status}`)) as Error & {
       code?: string;
       status?: number;
     };
@@ -58,7 +60,7 @@ async function authHeaders(): Promise<Record<string, string>> {
 
 async function throwApiError(res: Response): Promise<never> {
   const error = await res.json().catch(() => ({ error: 'Σφάλμα δικτύου' }));
-  const err = new Error(error.error || error.message || `HTTP ${res.status}`) as Error & {
+  const err = new Error(t(error.error || error.message || `HTTP ${res.status}`)) as Error & {
     code?: string;
     status?: number;
   };
@@ -92,10 +94,14 @@ export const api = {
 
   me: () => fetchAPI<any>('/auth/me'),
 
-  updateProfile: (displayName: string) =>
+  updateProfile: (data: {
+    displayName?: string;
+    language?: 'el' | 'en';
+    theme?: 'light' | 'dark' | 'system';
+  }) =>
     fetchAPI<any>('/auth/profile', {
       method: 'PUT',
-      body: JSON.stringify({ displayName }),
+      body: JSON.stringify(data),
     }),
 
   refreshToken: () =>

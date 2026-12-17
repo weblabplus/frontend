@@ -1,5 +1,6 @@
 'use client';
 
+import { t, trMap, dateLocale } from '@/lib/i18n';
 import { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Plus, Loader2, User, Calendar, Trash2, AlertCircle, Search, Pencil, Save, X, ClipboardList, Stethoscope, Filter, FileText, ChevronDown, ChevronRight, Building2, Beaker, Printer, FileSearch, CheckCircle2, Send, Barcode, RotateCcw, RefreshCw, Paperclip, Eye, Upload } from 'lucide-react';
@@ -174,21 +175,21 @@ function formatBytes(bytes: number): string {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-const visitStatusLabels: Record<string, string> = {
+const visitStatusLabels: Record<string, string> = trMap({
   scheduled: 'Προγραμματισμένη',
   in_progress: 'Σε εξέλιξη',
   completed: 'Ολοκληρωμένη',
   cancelled: 'Ακυρωμένη',
-};
+});
 
 const visitStatusColors: Record<string, string> = {
-  scheduled: 'bg-blue-100 text-blue-700',
-  in_progress: 'bg-yellow-100 text-yellow-700',
-  completed: 'bg-green-100 text-green-700',
-  cancelled: 'bg-red-100 text-red-700',
+  scheduled: 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300',
+  in_progress: 'bg-yellow-100 dark:bg-yellow-900/40 text-yellow-700 dark:text-yellow-300',
+  completed: 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300',
+  cancelled: 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300',
 };
 
-const referralStatusLabels: Record<string, string> = {
+const referralStatusLabels: Record<string, string> = trMap({
   pending: 'Εκκρεμεί',
   sent: 'Απεστάλη',
   received: 'Παραλήφθηκε',
@@ -196,32 +197,32 @@ const referralStatusLabels: Record<string, string> = {
   fully_executed: 'Σε εξέλιξη - Ολικώς Εκτελεσμένο',
   completed: 'Ολοκληρώθηκε',
   cancelled: 'Ακυρώθηκε',
-};
+});
 
 const referralStatusColors: Record<string, string> = {
-  pending: 'bg-yellow-100 text-yellow-700',
-  sent: 'bg-blue-100 text-blue-700',
-  received: 'bg-purple-100 text-purple-700',
-  partially_executed: 'bg-amber-100 text-amber-800',
-  fully_executed: 'bg-sky-100 text-sky-800',
-  completed: 'bg-green-100 text-green-700',
-  cancelled: 'bg-red-100 text-red-700',
+  pending: 'bg-yellow-100 dark:bg-yellow-900/40 text-yellow-700 dark:text-yellow-300',
+  sent: 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300',
+  received: 'bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300',
+  partially_executed: 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200',
+  fully_executed: 'bg-sky-100 dark:bg-sky-900/40 text-sky-800 dark:text-sky-200',
+  completed: 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300',
+  cancelled: 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300',
 };
 
-const examStatusLabels: Record<string, string> = {
+const examStatusLabels: Record<string, string> = trMap({
   ordered: 'Διατάχθηκε',
   in_progress: 'Σε εξέλιξη',
   sent: 'Απεσταλμένη σε Κέντρο',
   completed: 'Ολοκληρώθηκε',
   cancelled: 'Ακυρώθηκε',
-};
+});
 
 const examStatusColors: Record<string, string> = {
-  ordered: 'bg-yellow-100 text-yellow-700',
-  in_progress: 'bg-blue-100 text-blue-700',
-  sent: 'bg-indigo-100 text-indigo-700',
-  completed: 'bg-green-100 text-green-700',
-  cancelled: 'bg-red-100 text-red-700',
+  ordered: 'bg-yellow-100 dark:bg-yellow-900/40 text-yellow-700 dark:text-yellow-300',
+  in_progress: 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300',
+  sent: 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300',
+  completed: 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300',
+  cancelled: 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300',
 };
 
 const examCategories = Object.entries(EXAM_CATEGORY_LABELS_EL).map(([, label]) => label);
@@ -239,8 +240,7 @@ export default function VisitsPage() {
       fallback={
         <div className="flex items-center justify-center py-16 text-gray-400 gap-2">
           <Loader2 className="w-5 h-5 animate-spin" />
-          Φόρτωση...
-        </div>
+          {t("Φόρτωση...")}</div>
       }
     >
       <VisitsPageContent />
@@ -564,7 +564,7 @@ function VisitsPageContent() {
     setNpSuccess(null);
 
     if (!/^\d{11}$/.test(amka)) {
-      setNpError('Το ΑΜΚΑ πρέπει να αποτελείται από 11 ψηφία');
+      setNpError(t("Το ΑΜΚΑ πρέπει να αποτελείται από 11 ψηφία"));
       return;
     }
 
@@ -581,12 +581,12 @@ function VisitsPageContent() {
       if (data.referrals.length === 0) {
         setNpError(
           data.alreadyImportedCount
-            ? `Όλα τα παραπεμπτικά (${data.alreadyImportedCount}) έχουν ήδη εισαχθεί`
-            : 'Δεν βρέθηκαν παραπεμπτικά για αυτό το ΑΜΚΑ'
+            ? `${t("Όλα τα παραπεμπτικά (")}${data.alreadyImportedCount}${t(") έχουν ήδη εισαχθεί")}`
+            : t("Δεν βρέθηκαν παραπεμπτικά για αυτό το ΑΜΚΑ")
         );
       }
     } catch (err: any) {
-      setNpError(err?.message || 'Σφάλμα αναζήτησης παραπεμπτικών');
+      setNpError(err?.message || t("Σφάλμα αναζήτησης παραπεμπτικών"));
     } finally {
       setNpSearching(false);
     }
@@ -595,7 +595,7 @@ function VisitsPageContent() {
   const toggleNpReferral = (barcode: string) => {
     const ref = npResult?.referrals.find(r => r.barcode === barcode);
     if (ref && isExpired(ref.expiryDate)) {
-      setNpError(`Το παραπεμπτικό ${barcode} έχει λήξει και δεν μπορεί να καταχωρηθεί`);
+      setNpError(`${t("Το παραπεμπτικό")} ${barcode} ${t("έχει λήξει και δεν μπορεί να καταχωρηθεί")}`);
       return;
     }
     setNpSelected(prev => {
@@ -673,7 +673,7 @@ function VisitsPageContent() {
       // Ανανέωση δεδομένων σελίδας
       await loadData(patientFilter || undefined);
     } catch (err: any) {
-      setNpError(err?.message || 'Σφάλμα εισαγωγής παραπεμπτικών');
+      setNpError(err?.message || t("Σφάλμα εισαγωγής παραπεμπτικών"));
     } finally {
       setNpImporting(false);
     }
@@ -696,7 +696,7 @@ function VisitsPageContent() {
     setBcSuccess(null);
 
     if (barcode.length < 4) {
-      setBcError('Το barcode πρέπει να έχει τουλάχιστον 4 χαρακτήρες');
+      setBcError(t("Το barcode πρέπει να έχει τουλάχιστον 4 χαρακτήρες"));
       return;
     }
 
@@ -710,7 +710,7 @@ function VisitsPageContent() {
       // Προεπιλογή όλων των εξετάσεων
       setBcSelectedExams(new Set(data.referral.exams.map(e => String(e.lineId))));
     } catch (err: any) {
-      setBcError(err?.message || 'Σφάλμα άντλησης παραπεμπτικού');
+      setBcError(err?.message || t("Σφάλμα άντλησης παραπεμπτικού"));
     } finally {
       setBcSearching(false);
     }
@@ -735,7 +735,7 @@ function VisitsPageContent() {
   const handleBarcodeImport = async () => {
     if (!bcResult || bcResult.alreadyImported || bcResult.expired) return;
     if (bcSelectedExams.size === 0) {
-      setBcError('Επιλέξτε τουλάχιστον μία εξέταση προς εκτέλεση');
+      setBcError(t("Επιλέξτε τουλάχιστον μία εξέταση προς εκτέλεση"));
       return;
     }
 
@@ -782,11 +782,11 @@ function VisitsPageContent() {
         // Ο φορέας δέχεται μόνο ολική εκτέλεση → προεπιλογή όλων για άμεση επανάληψη
         setBcSelectedExams(new Set(bcResult.referral.exams.map(e => String(e.lineId))));
         setBcError(
-          'Ο φορέας απαιτεί ολική εκτέλεση: επιλέχθηκαν αυτόματα όλες οι εξετάσεις. ' +
-            'Πατήστε ξανά «Εκτέλεση & Καταχώρηση».'
+          t("Ο φορέας απαιτεί ολική εκτέλεση: επιλέχθηκαν αυτόματα όλες οι εξετάσεις. ") +
+            t("Πατήστε ξανά «Εκτέλεση & Καταχώρηση».")
         );
       } else {
-        setBcError(err?.message || 'Σφάλμα εκτέλεσης παραπεμπτικού');
+        setBcError(err?.message || t("Σφάλμα εκτέλεσης παραπεμπτικού"));
       }
     } finally {
       setBcImporting(false);
@@ -919,7 +919,7 @@ function VisitsPageContent() {
     e.preventDefault();
     setFormError(null);
     if (!selectedPatientId || !visitDate || !visitReason) {
-      setFormError('Συμπληρώστε όλα τα υποχρεωτικά πεδία (Ασθενής, Ημερομηνία, Λόγος)');
+      setFormError(t("Συμπληρώστε όλα τα υποχρεωτικά πεδία (Ασθενής, Ημερομηνία, Λόγος)"));
       return;
     }
     try {
@@ -963,7 +963,7 @@ function VisitsPageContent() {
     e.preventDefault();
     setFormError(null);
     if (!editingVisitId || !editVisitDate || !editReason) {
-      setFormError('Συμπληρώστε όλα τα υποχρεωτικά πεδία');
+      setFormError(t("Συμπληρώστε όλα τα υποχρεωτικά πεδία"));
       return;
     }
     try {
@@ -998,7 +998,7 @@ function VisitsPageContent() {
       type: 'visit',
       id: visit.id,
       title: visit.patientName || getPatientName(visit.patientId),
-      subtitle: `${new Date(visit.visitDate).toLocaleDateString('el-GR')} · ${visit.reason}`,
+      subtitle: `${new Date(visit.visitDate).toLocaleDateString(dateLocale())} · ${visit.reason}`,
       statusLabel: visitStatusLabels[status],
       isCompleted: status === 'completed',
       referralCount: vRefs.length,
@@ -1006,8 +1006,8 @@ function VisitsPageContent() {
       ...(executed.length > 0
         ? {
             blockedReason:
-              `Η επίσκεψη περιέχει ${executed.length} εκτελεσμένο(α) παραπεμπτικό(ά) στον φορέα ` +
-              'και δεν μπορεί να διαγραφεί. Ακυρώστε πρώτα την εκτέλεση.',
+              `${t("Η επίσκεψη περιέχει")} ${executed.length} ${t("εκτελεσμένο(α) παραπεμπτικό(ά) στον φορέα")} ` +
+              t("και δεν μπορεί να διαγραφεί. Ακυρώστε πρώτα την εκτέλεση."),
           }
         : {}),
     });
@@ -1028,8 +1028,8 @@ function VisitsPageContent() {
       ...(isExecuted
         ? {
             blockedReason:
-              'Το παραπεμπτικό είναι εκτελεσμένο στον φορέα και δεν μπορεί να διαγραφεί. ' +
-              'Ακυρώστε πρώτα την εκτέλεση.',
+              t("Το παραπεμπτικό είναι εκτελεσμένο στον φορέα και δεν μπορεί να διαγραφεί. ") +
+              t("Ακυρώστε πρώτα την εκτέλεση."),
           }
         : {}),
     });
@@ -1101,8 +1101,8 @@ function VisitsPageContent() {
         type: 'success',
         text:
           cancelTarget.isFull
-            ? 'Η εκτέλεση του παραπεμπτικού ακυρώθηκε πλήρως.'
-            : 'Η μερική εκτέλεση του παραπεμπτικού ακυρώθηκε.',
+            ? t("Η εκτέλεση του παραπεμπτικού ακυρώθηκε πλήρως.")
+            : t("Η μερική εκτέλεση του παραπεμπτικού ακυρώθηκε."),
       });
       setCancelTarget(null);
     } catch (err: any) {
@@ -1110,8 +1110,8 @@ function VisitsPageContent() {
         type: 'error',
         text:
           err.code === 'RESULTS_ENTERED' || err.status === 409
-            ? 'Δεν είναι δυνατή η ακύρωση: έχουν ήδη καταχωρηθεί αποτελέσματα στις εξετάσεις.'
-            : err.message || 'Αποτυχία ακύρωσης εκτέλεσης.',
+            ? t("Δεν είναι δυνατή η ακύρωση: έχουν ήδη καταχωρηθεί αποτελέσματα στις εξετάσεις.")
+            : err.message || t("Αποτυχία ακύρωσης εκτέλεσης."),
       });
     } finally {
       setCancelingExecution(false);
@@ -1183,7 +1183,7 @@ function VisitsPageContent() {
       const res = await api.previewCenterSend(referralId, centerId, Array.from(selected), choices);
       setCenterPreview({ tests: res.tests, unmapped: res.unmapped, ambiguous: res.ambiguous || [] });
     } catch (err: any) {
-      setCenterError(err?.message || 'Σφάλμα προεπισκόπησης');
+      setCenterError(err?.message || t("Σφάλμα προεπισκόπησης"));
       setCenterPreview(null);
     } finally {
       setCenterLoading(false);
@@ -1209,7 +1209,7 @@ function VisitsPageContent() {
       }
       setCancelMessage({ type: 'success', text: res.message });
     } catch (err: any) {
-      setCenterError(err?.message || 'Σφάλμα άντλησης αποτελεσμάτων από το κέντρο');
+      setCenterError(err?.message || t("Σφάλμα άντλησης αποτελεσμάτων από το κέντρο"));
     } finally {
       setCenterSending(false);
     }
@@ -1219,7 +1219,7 @@ function VisitsPageContent() {
     if (!centerId) return;
     const center = centers.find(c => c.id === centerId);
     const ok = window.confirm(
-      `Αποστολή ${centerSelected.size} εξετάσεων στο «${center?.name || centerId}»;`
+      `${t("Αποστολή")} ${centerSelected.size} ${t("εξετάσεων στο «")}${center?.name || centerId}»;`
     );
     if (!ok) return;
 
@@ -1241,7 +1241,7 @@ function VisitsPageContent() {
       setCenterPreview(null);
       setCenterChoices({});
     } catch (err: any) {
-      setCenterError(err?.message || 'Σφάλμα αποστολής στο κέντρο');
+      setCenterError(err?.message || t("Σφάλμα αποστολής στο κέντρο"));
     } finally {
       setCenterSending(false);
     }
@@ -1257,7 +1257,7 @@ function VisitsPageContent() {
     const copies = Math.min(100, Math.max(1, Math.floor(barcodeCopies[key] ?? settings.copies)));
     const value = String(order.orderNo || '').trim();
     if (!value) {
-      setCenterError('Δεν υπάρχει αριθμός εντολής για εκτύπωση barcode.');
+      setCenterError(t("Δεν υπάρχει αριθμός εντολής για εκτύπωση barcode."));
       return;
     }
 
@@ -1266,8 +1266,8 @@ function VisitsPageContent() {
       svgMarkup = buildBarcodeSvg(value, settings);
     } catch {
       setCenterError(
-        `Δεν είναι δυνατή η δημιουργία barcode τύπου ${settings.type} για τον αριθμό εντολής «${value}». ` +
-          'Ελέγξτε τον τύπο barcode στις Ρυθμίσεις → Κέντρα Αναφοράς.'
+        `${t("Δεν είναι δυνατή η δημιουργία barcode τύπου")} ${settings.type} ${t("για τον αριθμό εντολής «")}${value}». ` +
+          t("Ελέγξτε τον τύπο barcode στις Ρυθμίσεις → Κέντρα Αναφοράς.")
       );
       return;
     }
@@ -1275,13 +1275,13 @@ function VisitsPageContent() {
 
     const centerName = escapeHtml(order.centerName || center?.name || '');
     const patientName = escapeHtml(referral.patientName || '');
-    const sentDate = order.sentAt ? new Date(order.sentAt).toLocaleString('el-GR') : '';
+    const sentDate = order.sentAt ? new Date(order.sentAt).toLocaleString(dateLocale()) : '';
     const labelHtml = `
     <div class="label">
       <div class="head">${centerName}</div>
       ${patientName ? `<div class="meta">${patientName}</div>` : ''}
       ${svgMarkup}
-      <div class="meta">Αρ. εντολής: <strong>${escapeHtml(value)}</strong></div>
+      <div class="meta">${t("Αρ. εντολής:")} <strong>${escapeHtml(value)}</strong></div>
       ${sentDate ? `<div class="meta">${escapeHtml(sentDate)}</div>` : ''}
     </div>`;
 
@@ -1289,7 +1289,7 @@ function VisitsPageContent() {
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Barcode εντολής ${escapeHtml(value)}</title>
+  <title>${t("Barcode εντολής")} ${escapeHtml(value)}</title>
   <style>
     @page { margin: 4mm; }
     * { box-sizing: border-box; }
@@ -1314,16 +1314,16 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
 </body>
 </html>`;
 
-    setPrintPreview({ title: `Barcode εντολής ${value} (${copies} αντίγραφα)`, html: content });
+    setPrintPreview({ title: `${t("Barcode εντολής")} ${value} (${copies} ${t("αντίγραφα)")}`, html: content });
   };
 
   const [cancellingResultsFor, setCancellingResultsFor] = useState<string | null>(null);
 
   const handleCancelFetchedResults = async (referral: Referral) => {
     const ok = window.confirm(
-      'Ακύρωση των αντληθέντων αποτελεσμάτων στον φορέα;\n\n' +
-        'Οι εξετάσεις θα επανέλθουν στην κατάσταση πριν την άντληση, ώστε να μπορείτε να ' +
-        'καταχωρήσετε αποτελέσματα ξανά.'
+      t("Ακύρωση των αντληθέντων αποτελεσμάτων στον φορέα;\n\n") +
+        t("Οι εξετάσεις θα επανέλθουν στην κατάσταση πριν την άντληση, ώστε να μπορείτε να ") +
+        t("καταχωρήσετε αποτελέσματα ξανά.")
     );
     if (!ok) return;
 
@@ -1341,7 +1341,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
     } catch (err: any) {
       setCancelMessage({
         type: 'error',
-        text: err?.message || 'Αποτυχία ακύρωσης αποτελεσμάτων',
+        text: err?.message || t("Αποτυχία ακύρωσης αποτελεσμάτων"),
       });
     } finally {
       setCancellingResultsFor(null);
@@ -1458,11 +1458,11 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
     if (!file) return;
     const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
     if (!isPdf) {
-      setAttachmentError('Επιτρέπονται μόνο αρχεία PDF');
+      setAttachmentError(t("Επιτρέπονται μόνο αρχεία PDF"));
       return;
     }
     if (file.size > 20 * 1024 * 1024) {
-      setAttachmentError('Το αρχείο υπερβαίνει το μέγιστο μέγεθος (20MB)');
+      setAttachmentError(t("Το αρχείο υπερβαίνει το μέγιστο μέγεθος (20MB)"));
       return;
     }
 
@@ -1475,7 +1475,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
         [referral.id]: [res.attachment, ...(prev[referral.id] || [])],
       }));
     } catch (err: any) {
-      setAttachmentError(err?.message || 'Σφάλμα ανεβάσματος αρχείου');
+      setAttachmentError(err?.message || t("Σφάλμα ανεβάσματος αρχείου"));
     } finally {
       setUploadingAttachment(false);
     }
@@ -1500,7 +1500,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
         autoPrint: false,
       });
     } catch (err: any) {
-      setAttachmentError(err?.message || 'Σφάλμα φόρτωσης επισυναπτόμενου');
+      setAttachmentError(err?.message || t("Σφάλμα φόρτωσης επισυναπτόμενου"));
     }
   };
 
@@ -1524,12 +1524,12 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
         autoPrint: true,
       });
     } catch (err: any) {
-      setAttachmentError(err?.message || 'Σφάλμα φόρτωσης επισυναπτόμενου');
+      setAttachmentError(err?.message || t("Σφάλμα φόρτωσης επισυναπτόμενου"));
     }
   };
 
   const handleDeleteAttachment = async (referral: Referral, attachment: ReferralAttachment) => {
-    const ok = window.confirm(`Διαγραφή του αρχείου «${attachment.fileName}»;`);
+    const ok = window.confirm(`${t("Διαγραφή του αρχείου «")}${attachment.fileName}»;`);
     if (!ok) return;
     setAttachmentError(null);
     try {
@@ -1540,7 +1540,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
       }));
       if (pdfPreview && pdfPreview.attachmentId === attachment.id) closePdfPreview();
     } catch (err: any) {
-      setAttachmentError(err?.message || 'Σφάλμα διαγραφής επισυναπτόμενου');
+      setAttachmentError(err?.message || t("Σφάλμα διαγραφής επισυναπτόμενου"));
     }
   };
 
@@ -1549,8 +1549,8 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
       setCancelMessage({
         type: 'error',
         text:
-          'Έχει ήδη γίνει καταχώρηση αποτελεσμάτων στον φορέα για αυτό το παραπεμπτικό. ' +
-          'Ακυρώστε πρώτα τα αποτελέσματα (κουμπί «Ακύρωση αποτελεσμάτων») για να στείλετε νέα.',
+          t("Έχει ήδη γίνει καταχώρηση αποτελεσμάτων στον φορέα για αυτό το παραπεμπτικό. ") +
+          t("Ακυρώστε πρώτα τα αποτελέσματα (κουμπί «Ακύρωση αποτελεσμάτων») για να στείλετε νέα."),
       });
       return;
     }
@@ -1562,7 +1562,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
           (Array.isArray(e.parameters) && e.parameters.some(p => (p.result ?? '').trim() !== '')))
     );
     const confirmed = window.confirm(
-      `Αποστολή αποτελεσμάτων ${completed.length} ολοκληρωμένων εξετάσεων στον φορέα (ΗΔΙΚΑ);`
+      `${t("Αποστολή αποτελεσμάτων")} ${completed.length} ${t("ολοκληρωμένων εξετάσεων στον φορέα (ΗΔΙΚΑ);")}`
     );
     if (!confirmed) return;
 
@@ -1586,7 +1586,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
     } catch (err: any) {
       setCancelMessage({
         type: 'error',
-        text: err?.message || 'Αποτυχία αποστολής αποτελεσμάτων στον φορέα',
+        text: err?.message || t("Αποτυχία αποστολής αποτελεσμάτων στον φορέα"),
       });
     } finally {
       setSubmittingResultsId(null);
@@ -1601,34 +1601,34 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
     }, {} as Record<string, Exam[]>);
 
     const statusLabels: Record<string, string> = {
-      scheduled: 'Προγραμματισμένη',
-      in_progress: 'Σε εξέλιξη',
-      completed: 'Ολοκληρωμένη',
-      cancelled: 'Ακυρωμένη',
+      scheduled: t("Προγραμματισμένη"),
+      in_progress: t("Σε εξέλιξη"),
+      completed: t("Ολοκληρωμένη"),
+      cancelled: t("Ακυρωμένη"),
     };
 
     const refStatusLabels: Record<string, string> = {
-      pending: 'Εκκρεμεί', sent: 'Απεστάλη', received: 'Παραλήφθηκε',
-      partially_executed: 'Σε εξέλιξη - Μερικώς Εκτελεσμένο',
-      fully_executed: 'Σε εξέλιξη - Ολικώς Εκτελεσμένο',
-      completed: 'Ολοκληρώθηκε', cancelled: 'Ακυρώθηκε',
+      pending: t("Εκκρεμεί"), sent: t("Απεστάλη"), received: t("Παραλήφθηκε"),
+      partially_executed: t("Σε εξέλιξη - Μερικώς Εκτελεσμένο"),
+      fully_executed: t("Σε εξέλιξη - Ολικώς Εκτελεσμένο"),
+      completed: t("Ολοκληρώθηκε"), cancelled: t("Ακυρώθηκε"),
     };
 
     const examStatusLabels: Record<string, string> = {
-      ordered: 'Διατάχθηκε', in_progress: 'Σε εξέλιξη',
-      completed: 'Ολοκληρώθηκε', cancelled: 'Ακυρώθηκε',
+      ordered: t("Διατάχθηκε"), in_progress: t("Σε εξέλιξη"),
+      completed: t("Ολοκληρώθηκε"), cancelled: t("Ακυρώθηκε"),
     };
 
     const examCategoryLabels: Record<string, string> = {
-      hematology: 'Αιματολογικές', biochemistry: 'Βιοχημικές', immunology: 'Ανοσολογικές',
-      hormones: 'Ορμονολογικές', microbiology: 'Μικροβιολογικές', cytology: 'Κυτταρολογικές',
-      imaging: 'Απεικονιστικές', other: 'Άλλη',
+      hematology: t("Αιματολογικές"), biochemistry: t("Βιοχημικές"), immunology: t("Ανοσολογικές"),
+      hormones: t("Ορμονολογικές"), microbiology: t("Μικροβιολογικές"), cytology: t("Κυτταρολογικές"),
+      imaging: t("Απεικονιστικές"), other: t("Άλλη"),
     };
 
     const content = `<!DOCTYPE html>
 <html>
 <head>
-  <title>Επίσκεψη - ${visit.patientName || 'Ασθενής'}</title>
+  <title>${t("Επίσκεψη -")} ${visit.patientName || t("Ασθενής")}</title>
   <meta charset="utf-8" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -1651,40 +1651,40 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
   </style>
 </head>
 <body>
-  <h1>🏥 Επίσκεψη Ασθενούς</h1>
+  <h1>${t("🏥 Επίσκεψη Ασθενούς")}</h1>
 
   <div class="section">
-    <h3>Στοιχεία Ασθενούς</h3>
-    <p><span class="label">Ονοματεπώνυμο:</span> ${visit.patientName || '-'}</p>
+    <h3>${t("Στοιχεία Ασθενούς")}</h3>
+    <p><span class="label">${t("Ονοματεπώνυμο:")}</span> ${visit.patientName || '-'}</p>
   </div>
 
   <div class="section">
-    <h3>Στοιχεία Επίσκεψης</h3>
-    <p><span class="label">Ημερομηνία:</span> ${new Date(visit.visitDate).toLocaleDateString('el-GR')}</p>
-    <p><span class="label">Κατάσταση:</span> ${statusLabels[effectiveVisitStatus(visit)] || effectiveVisitStatus(visit)}</p>
-    <p><span class="label">Αιτία:</span> ${visit.reason || '-'}</p>
-    <p><span class="label">Διάγνωση:</span> ${visit.diagnosis || '-'}</p>
-    <p><span class="label">Σημειώσεις:</span> ${visit.notes || '-'}</p>
+    <h3>${t("Στοιχεία Επίσκεψης")}</h3>
+    <p><span class="label">${t("Ημερομηνία:")}</span> ${new Date(visit.visitDate).toLocaleDateString(dateLocale())}</p>
+    <p><span class="label">${t("Κατάσταση:")}</span> ${statusLabels[effectiveVisitStatus(visit)] || effectiveVisitStatus(visit)}</p>
+    <p><span class="label">${t("Αιτία:")}</span> ${visit.reason || '-'}</p>
+    <p><span class="label">${t("Διάγνωση:")}</span> ${visit.diagnosis || '-'}</p>
+    <p><span class="label">${t("Σημειώσεις:")}</span> ${visit.notes || '-'}</p>
   </div>
 
   <div class="section">
-    <h3>Παραπεμπτικά & Εξετάσεις (${visitReferrals.length})</h3>
+    <h3>${t("Παραπεμπτικά & Εξετάσεις (")}${visitReferrals.length})</h3>
     ${visitReferrals.length > 0 ? visitReferrals.map(r => {
       const refExams = examsByReferral[r.id] || [];
       const barcodeValue = r.barcode || r.id;
       return `
       <div class="ref-barcode">
         ${buildBarcodeSvg(barcodeValue, { type: 'CODE128', widthMm: 60, heightMm: 14, showText: true, copies: 1 })}
-        <div class="ref-barcode-caption">Barcode παραπεμπτικού: ${escapeHtml(barcodeValue)}</div>
+        <div class="ref-barcode-caption">${t("Barcode παραπεμπτικού:")} ${escapeHtml(barcodeValue)}</div>
       </div>
       <table>
-        <thead><tr><th>Ειδικότητα</th><th>Αιτιολογία</th><th>Νοσοκομείο</th><th>Ημ/νία</th><th>Barcode</th><th>Κωδικός</th><th>Κατάσταση</th></tr></thead>
+        <thead><tr><th>${t("Ειδικότητα")}</th><th>${t("Αιτιολογία")}</th><th>${t("Νοσοκομείο")}</th><th>${t("Ημ/νία")}</th><th>Barcode</th><th>${t("Κωδικός")}</th><th>${t("Κατάσταση")}</th></tr></thead>
         <tbody>
           <tr>
             <td><strong>${r.specialty}</strong></td>
             <td>${r.reason || '-'}</td>
             <td>${r.hospital || '-'}</td>
-            <td>${new Date(r.referralDate).toLocaleDateString('el-GR')}</td>
+            <td>${new Date(r.referralDate).toLocaleDateString(dateLocale())}</td>
             <td class="barcode-cell">${r.barcode || '-'}</td>
             <td class="barcode-cell">${r.id}</td>
             <td>${refStatusLabels[r.status] || r.status}</td>
@@ -1693,7 +1693,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
       </table>
       ${refExams.length > 0 ? `
       <table>
-        <thead><tr><th>Εξέταση</th><th>Κατηγορία</th><th>Αποτέλεσμα</th><th>Μονάδα</th><th>Εύρος</th><th>Ημ/νία</th><th>Κατάσταση</th></tr></thead>
+        <thead><tr><th>${t("Εξέταση")}</th><th>${t("Κατηγορία")}</th><th>${t("Αποτέλεσμα")}</th><th>${t("Μονάδα")}</th><th>${t("Εύρος")}</th><th>${t("Ημ/νία")}</th><th>${t("Κατάσταση")}</th></tr></thead>
         <tbody>
           ${refExams.map(e => `
             <tr>
@@ -1702,7 +1702,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
               <td>${e.result || '-'}</td>
               <td>${e.unit || '-'}</td>
               <td>${e.referenceRange || '-'}</td>
-              <td>${e.examDate ? new Date(e.examDate).toLocaleDateString('el-GR') : '-'}</td>
+              <td>${e.examDate ? new Date(e.examDate).toLocaleDateString(dateLocale()) : '-'}</td>
               <td>${examStatusLabels[e.status] || e.status}</td>
             </tr>
             ${(e.parameters || []).map(p => `
@@ -1717,12 +1717,12 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
             </tr>`).join('')}
           `).join('')}
         </tbody>
-      </table>` : '<p style="font-size:12px; color:#888; margin:4px 0;">Καμία εξέταση</p>'}
+      </table>` : t("<p style=\"font-size:12px; color:#888; margin:4px 0;\">Καμία εξέταση</p>")}
       `;
-    }).join('') : '<p>Δεν υπάρχουν παραπεμπτικά.</p>'}
+    }).join('') : t("<p>Δεν υπάρχουν παραπεμπτικά.</p>")}
   </div>
 
-  <p class="footer">Εκτυπώθηκε: ${new Date().toLocaleDateString('el-GR')}</p>
+  <p class="footer">${t("Εκτυπώθηκε:")} ${new Date().toLocaleDateString(dateLocale())}</p>
 </body>
 </html>`;
 
@@ -1733,7 +1733,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
     const refExams = examsByReferral[referral.id] || [];
     const esc = (value: unknown) => escapeHtml(value === undefined || value === null ? '' : String(value));
     const fmtDate = (value?: string) =>
-      value ? new Date(value).toLocaleDateString('el-GR') : '-';
+      value ? new Date(value).toLocaleDateString(dateLocale()) : '-';
 
     const labName = labProfile?.profile?.labName || labProfile?.identity?.labName || '';
     const labVat = labProfile?.profile?.vatNumber || labProfile?.identity?.vatNumber || '';
@@ -1756,9 +1756,9 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
     const orders = Array.isArray(referral.referenceOrders) ? referral.referenceOrders : [];
     const ordersHtml = orders.length > 0
       ? `
-      <h3>Κέντρα Αναφοράς — Εντολές</h3>
+      <h3>${t("Κέντρα Αναφοράς — Εντολές")}</h3>
       <table>
-        <thead><tr><th>Κέντρο</th><th>Αρ. εντολής</th><th>LIS</th><th>Κατάσταση</th><th>Ημ/νία αποστολής</th><th>Κωδικοί</th></tr></thead>
+        <thead><tr><th>${t("Κέντρο")}</th><th>${t("Αρ. εντολής")}</th><th>LIS</th><th>${t("Κατάσταση")}</th><th>${t("Ημ/νία αποστολής")}</th><th>${t("Κωδικοί")}</th></tr></thead>
         <tbody>
           ${orders.map(o => `
             <tr>
@@ -1766,7 +1766,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
               <td><strong>${esc(o.orderNo)}</strong></td>
               <td>${esc(o.lisOrderNo || '-')}</td>
               <td>${esc(o.status)}</td>
-              <td>${o.sentAt ? esc(new Date(o.sentAt).toLocaleString('el-GR')) : '-'}</td>
+              <td>${o.sentAt ? esc(new Date(o.sentAt).toLocaleString(dateLocale())) : '-'}</td>
               <td>${esc((o.tests || []).map(t => t.code).join(', ') || '-')}</td>
             </tr>`).join('')}
         </tbody>
@@ -1776,7 +1776,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
     const examsHtml = refExams.length > 0
       ? refExams.map(e => `
       <table>
-        <thead><tr><th>Εξέταση</th><th>Κατηγορία</th><th>Αποτέλεσμα</th><th>Μονάδα</th><th>Εύρος</th><th>Ημ/νία</th><th>Κατάσταση</th></tr></thead>
+        <thead><tr><th>${t("Εξέταση")}</th><th>${t("Κατηγορία")}</th><th>${t("Αποτέλεσμα")}</th><th>${t("Μονάδα")}</th><th>${t("Εύρος")}</th><th>${t("Ημ/νία")}</th><th>${t("Κατάσταση")}</th></tr></thead>
         <tbody>
           <tr>
             <td><strong>${esc(e.name)}</strong>${e.loincCode ? ` <span class="loinc">${esc(e.loincCode)}</span>` : ''}</td>
@@ -1799,13 +1799,13 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
           </tr>`).join('')}
         </tbody>
       </table>`).join('')
-      : '<p class="muted">Δεν υπάρχουν εξετάσεις.</p>';
+      : t("<p class=\"muted\">Δεν υπάρχουν εξετάσεις.</p>");
 
     const content = `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Παραπεμπτικό - ${esc(referral.patientName || 'Ασθενής')}</title>
+  <title>${t("Παραπεμπτικό -")} ${esc(referral.patientName || t("Ασθενής"))}</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: Arial, sans-serif; padding: 16mm; color: #333; max-width: 900px; margin: 0 auto; }
@@ -1828,47 +1828,47 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
   </style>
 </head>
 <body>
-  <h1>📋 Παραπεμπτικό</h1>
+  <h1>${t("📋 Παραπεμπτικό")}</h1>
 
   <div class="section">
-    <h3>Στοιχεία Εργαστηρίου</h3>
-    <p><span class="label">Εργαστήριο:</span> ${esc(labName || '-')}</p>
-    <p><span class="label">ΑΦΜ:</span> ${esc(labVat || '-')}</p>
-    <p><span class="label">Άδεια λειτουργίας:</span> ${esc(labLicense || '-')}</p>
-    <p><span class="label">Γιατρός:</span> ${esc(doctorName || '-')}</p>
-    ${doctorSpecialty ? `<p><span class="label">Ειδικότητα γιατρού:</span> ${esc(doctorSpecialty)}</p>` : ''}
+    <h3>${t("Στοιχεία Εργαστηρίου")}</h3>
+    <p><span class="label">${t("Εργαστήριο:")}</span> ${esc(labName || '-')}</p>
+    <p><span class="label">${t("ΑΦΜ:")}</span> ${esc(labVat || '-')}</p>
+    <p><span class="label">${t("Άδεια λειτουργίας:")}</span> ${esc(labLicense || '-')}</p>
+    <p><span class="label">${t("Γιατρός:")}</span> ${esc(doctorName || '-')}</p>
+    ${doctorSpecialty ? `<p><span class="label">${t("Ειδικότητα γιατρού:")}</span> ${esc(doctorSpecialty)}</p>` : ''}
   </div>
 
   <div class="section">
-    <h3>Στοιχεία Ασθενούς</h3>
-    <p><span class="label">Ονοματεπώνυμο:</span> ${esc(referral.patientName || '-')}</p>
+    <h3>${t("Στοιχεία Ασθενούς")}</h3>
+    <p><span class="label">${t("Ονοματεπώνυμο:")}</span> ${esc(referral.patientName || '-')}</p>
   </div>
 
   <div class="section">
-    <h3>Στοιχεία Παραπεμπτικού</h3>
-    <p><span class="label">Ειδικότητα:</span> ${esc(referral.specialty || '-')}</p>
-    <p><span class="label">Λόγος:</span> ${esc(referral.reason || '-')}</p>
-    <p><span class="label">Ημερομηνία:</span> ${fmtDate(referral.referralDate)}</p>
-    <p><span class="label">Νοσοκομείο:</span> ${esc(referral.hospital || '-')}</p>
-    <p><span class="label">Κατάσταση:</span> ${esc(referralStatusLabels[referral.status] || referral.status)}</p>
+    <h3>${t("Στοιχεία Παραπεμπτικού")}</h3>
+    <p><span class="label">${t("Ειδικότητα:")}</span> ${esc(referral.specialty || '-')}</p>
+    <p><span class="label">${t("Λόγος:")}</span> ${esc(referral.reason || '-')}</p>
+    <p><span class="label">${t("Ημερομηνία:")}</span> ${fmtDate(referral.referralDate)}</p>
+    <p><span class="label">${t("Νοσοκομείο:")}</span> ${esc(referral.hospital || '-')}</p>
+    <p><span class="label">${t("Κατάσταση:")}</span> ${esc(referralStatusLabels[referral.status] || referral.status)}</p>
     ${referral.barcode ? `<p><span class="label">Barcode:</span> ${esc(referral.barcode)}</p>` : ''}
-    ${referral.executionNo ? `<p><span class="label">Αρ. εκτέλεσης:</span> ${esc(referral.executionNo)}</p>` : ''}
-    ${referral.notes ? `<p><span class="label">Σημειώσεις:</span> ${esc(referral.notes)}</p>` : ''}
+    ${referral.executionNo ? `<p><span class="label">${t("Αρ. εκτέλεσης:")}</span> ${esc(referral.executionNo)}</p>` : ''}
+    ${referral.notes ? `<p><span class="label">${t("Σημειώσεις:")}</span> ${esc(referral.notes)}</p>` : ''}
   </div>
 
   ${ordersHtml}
 
   <div class="section">
-    <h3>Εξετάσεις (${refExams.length})</h3>
+    <h3>${t("Εξετάσεις (")}${refExams.length})</h3>
     ${examsHtml}
   </div>
 
-  <p class="footer">Εκτυπώθηκε: ${new Date().toLocaleString('el-GR')}</p>
+  <p class="footer">${t("Εκτυπώθηκε:")} ${new Date().toLocaleString(dateLocale())}</p>
 </body>
 </html>`;
 
     setPrintPreview({
-      title: `Παραπεμπτικό — ${referral.patientName || 'Ασθενής'}`,
+      title: `${t("Παραπεμπτικό —")} ${referral.patientName || t("Ασθενής")}`,
       html: content,
     });
   };
@@ -1894,7 +1894,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
     setRefFormError(null);
     const visitId = showReferralFormForVisit;
     if (!visitId || !refSpecialty || !refReason || !refDate) {
-      setRefFormError('Συμπληρώστε όλα τα υποχρεωτικά πεδία (Ειδικότητα, Λόγος, Ημερομηνία)');
+      setRefFormError(t("Συμπληρώστε όλα τα υποχρεωτικά πεδία (Ειδικότητα, Λόγος, Ημερομηνία)"));
       return;
     }
     try {
@@ -1945,7 +1945,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
     e.preventDefault();
     setRefFormError(null);
     if (!editingRefId || !editRefSpecialty || !editRefReason || !editRefDate) {
-      setRefFormError('Συμπληρώστε όλα τα υποχρεωτικά πεδία');
+      setRefFormError(t("Συμπληρώστε όλα τα υποχρεωτικά πεδία"));
       return;
     }
     try {
@@ -1996,7 +1996,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
     setExamFormError(null);
     const referralId = showExamFormForReferral;
     if (!referralId || !examName) {
-      setExamFormError('Συμπληρώστε το όνομα της εξέτασης');
+      setExamFormError(t("Συμπληρώστε το όνομα της εξέτασης"));
       return;
     }
     // Filter out empty parameters
@@ -2064,7 +2064,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
     e.preventDefault();
     setExamFormError(null);
     if (!editingExamId || !editExamName) {
-      setExamFormError('Συμπληρώστε το όνομα της εξέτασης');
+      setExamFormError(t("Συμπληρώστε το όνομα της εξέτασης"));
       return;
     }
     const validParams = editExamParameters.filter(p => p.name.trim());
@@ -2095,10 +2095,10 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
   const handleDeleteExam = async (id: string) => {
     const exam = exams.find(e => e.id === id);
     if (exam && String(exam.status) === 'sent') {
-      setError('Η εξέταση έχει αποσταλεί σε κέντρο αναφοράς και δεν μπορεί να διαγραφεί.');
+      setError(t("Η εξέταση έχει αποσταλεί σε κέντρο αναφοράς και δεν μπορεί να διαγραφεί."));
       return;
     }
-    if (!confirm('Είστε βέβαιοι ότι θέλετε να διαγράψετε αυτή την εξέταση;')) return;
+    if (!confirm(t("Είστε βέβαιοι ότι θέλετε να διαγράψετε αυτή την εξέταση;"))) return;
     try {
       await api.deleteExam(id);
       setExams(prev => prev.filter(e => e.id !== id));
@@ -2188,7 +2188,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
 
   const getPatientName = (patientId: string) => {
     const patient = patients.find(p => p.id === patientId);
-    return patient ? `${patient.firstName} ${patient.lastName}` : 'Άγνωστος';
+    return patient ? `${patient.firstName} ${patient.lastName}` : t("Άγνωστος");
   };
 
   /** Ο ασθενής του ενεργού φίλτρου (banner + προεπιλογή στη φόρμα) */
@@ -2226,13 +2226,12 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <ClipboardList className="w-7 h-7 text-primary-600" />
-            Επισκέψεις
-          </h1>
-          <p className="text-gray-500 mt-1">Παρακολούθηση ιατρικών επισκέψεων και παραπεμπτικών</p>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
+            <ClipboardList className="w-7 h-7 text-primary-600 dark:text-primary-400 shrink-0" />
+            {t("Επισκέψεις")}</h1>
+          <p className="text-gray-500 dark:text-gray-400 mt-1">{t("Παρακολούθηση ιατρικών επισκέψεων και παραπεμπτικών")}</p>
         </div>
         <button
           onClick={() => {
@@ -2241,10 +2240,10 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
             if (patientFilter) setSelectedPatientId(patientFilter);
             setShowVisitForm(!showVisitForm);
           }}
-          className="flex items-center gap-2 bg-primary-600 text-white px-4 py-2.5 rounded-lg hover:bg-primary-700 transition-colors font-medium text-sm shadow-sm"
+          className="flex items-center gap-2 bg-primary-600 text-white px-4 py-2.5 rounded-lg hover:bg-primary-700 transition-colors font-medium text-sm shadow-sm shrink-0 whitespace-nowrap"
         >
           <Plus className="w-4 h-4" />
-          {showVisitForm ? 'Απόκρυψη φόρμας' : 'Νέα Επίσκεψη'}
+          {showVisitForm ? t("Απόκρυψη φόρμας") : t("Νέα Επίσκεψη")}
         </button>
       </div>
 
@@ -2261,22 +2260,19 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
           }}
           className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl border-2 transition-colors text-left ${
             showNopaper
-              ? 'border-emerald-500 bg-emerald-50'
-              : 'border-gray-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/40'
+              ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/25'
+              : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:border-emerald-400 hover:bg-emerald-50/40 dark:hover:bg-emerald-900/25'
           }`}
         >
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-emerald-100 flex items-center justify-center shrink-0">
-              <FileSearch className="w-5 h-5 text-emerald-700" />
+            <div className="w-9 h-9 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center shrink-0">
+              <FileSearch className="w-5 h-5 text-emerald-700 dark:text-emerald-300" />
             </div>
             <div>
-              <p className="text-sm font-semibold text-gray-900">
-                Αναζήτηση Παραπεμπτικών με ΑΜΚΑ
-              </p>
-              <p className="text-xs text-gray-500">
-                Άντληση παραπεμπτικών από το e-Prescription και καταχώρηση σε επίσκεψη
-                «Άυλη συνταγογράφηση»
-              </p>
+              <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                {t("Αναζήτηση Παραπεμπτικών με ΑΜΚΑ")}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {t("Άντληση παραπεμπτικών από το e-Prescription και καταχώρηση σε επίσκεψη «Άυλη συνταγογράφηση»")}</p>
             </div>
           </div>
           <ChevronDown
@@ -2287,12 +2283,11 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
         </button>
 
         {showNopaper && (
-          <div className="mt-3 p-5 bg-white rounded-xl border border-emerald-200 shadow-sm">
+          <div className="mt-3 p-5 bg-white dark:bg-gray-800 rounded-xl border border-emerald-200 dark:border-emerald-800 shadow-sm">
             <form onSubmit={handleNopaperSearch} className="flex flex-col sm:flex-row gap-3 items-start sm:items-end">
               <div className="flex-1 w-full">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  ΑΜΚΑ Ασθενούς *
-                </label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
+                  {t("ΑΜΚΑ Ασθενούς *")}</label>
                 <input
                   type="text"
                   value={npAmka}
@@ -2301,14 +2296,14 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                     setNpError(null);
                   }}
                   className="input-field"
-                  placeholder="11 ψηφία, π.χ. 05039001978"
+                  placeholder={t("11 ψηφία, π.χ. 05039001978")}
                   maxLength={11}
                   inputMode="numeric"
                 />
               </div>
               <div className="w-full sm:w-40">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  PIN <span className="text-gray-400 font-normal">(προαιρετικό)</span>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
+                  PIN <span className="text-gray-400 font-normal">{t("(προαιρετικό)")}</span>
                 </label>
                 <input
                   type="text"
@@ -2328,26 +2323,25 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                 ) : (
                   <Search className="w-4 h-4" />
                 )}
-                {npSearching ? 'Αναζήτηση...' : 'Αναζήτηση'}
+                {npSearching ? t("Αναζήτηση...") : t("Αναζήτηση")}
               </button>
             </form>
 
             {npError && (
-              <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex items-start gap-2">
+              <div className="mt-3 p-3 bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
                 <span>{npError}</span>
               </div>
             )}
 
             {npSuccess && (
-              <div className="mt-3 p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-sm">
+              <div className="mt-3 p-3 bg-emerald-50 dark:bg-emerald-900/25 border border-emerald-200 dark:border-emerald-800 rounded-lg text-emerald-800 dark:text-emerald-200 text-sm">
                 <div className="flex items-start gap-2">
                   <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
                   <div>
                     <p className="font-medium">{npSuccess.message}</p>
-                    <p className="mt-0.5 text-emerald-700">
-                      Καταχωρήθηκαν <strong>{npSuccess.count}</strong> παραπεμπτικά
-                      {npSuccess.patientCreated && ' · Δημιουργήθηκε νέος ασθενής'} · Επίσκεψη:{' '}
+                    <p className="mt-0.5 text-emerald-700 dark:text-emerald-300">
+                      {t("Καταχωρήθηκαν")} <strong>{npSuccess.count}</strong>  {t("παραπεμπτικά")}{npSuccess.patientCreated && t(" · Δημιουργήθηκε νέος ασθενής")}  {t("· Επίσκεψη:")}{' '}
                       <span className="font-mono text-xs">{npSuccess.visitId}</span>
                     </p>
                   </div>
@@ -2356,14 +2350,13 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
             )}
 
             {npExpiredWarning.length > 0 && (
-              <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
+              <div className="mt-3 p-3 bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800 rounded-lg text-red-800 dark:text-red-200 text-sm">
                 <div className="flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
                   <div>
                     <p className="font-medium">
-                      Δεν καταχωρήθηκαν {npExpiredWarning.length} ληγμένα παραπεμπτικά
-                    </p>
-                    <p className="mt-0.5 text-red-700 font-mono text-xs break-all">
+                      {t("Δεν καταχωρήθηκαν")} {npExpiredWarning.length}  {t("ληγμένα παραπεμπτικά")}</p>
+                    <p className="mt-0.5 text-red-700 dark:text-red-300 font-mono text-xs break-all">
                       {npExpiredWarning.join(', ')}
                     </p>
                   </div>
@@ -2375,7 +2368,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
               <div className="mt-4">
                 {/* Στοιχεία ασθενούς */}
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-3 text-sm">
-                  <span className="font-medium text-gray-900">
+                  <span className="font-medium text-gray-900 dark:text-gray-100">
                     {npResult.existingPatient
                       ? `${npResult.existingPatient.firstName} ${npResult.existingPatient.lastName}`
                       : npResult.patientName ||
@@ -2383,43 +2376,39 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                           .filter(Boolean)
                           .join(' ')}
                   </span>
-                  <span className="text-gray-500">ΑΜΚΑ {npResult.amka}</span>
+                  <span className="text-gray-500 dark:text-gray-400">{t("ΑΜΚΑ")} {npResult.amka}</span>
                   <span
                     className={`text-xs px-2 py-0.5 rounded-full font-medium ${
                       npResult.existingPatient
-                        ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                        : 'bg-amber-50 text-amber-700 border border-amber-200'
+                        ? 'bg-blue-50 dark:bg-blue-900/25 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
+                        : 'bg-amber-50 dark:bg-amber-900/25 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
                     }`}
                   >
-                    {npResult.existingPatient ? 'Υπάρχων ασθενής' : 'Θα δημιουργηθεί νέος ασθενής'}
+                    {npResult.existingPatient ? t("Υπάρχων ασθενής") : t("Θα δημιουργηθεί νέος ασθενής")}
                   </span>
                   <span className="text-gray-400 text-xs">
-                    {npResult.total} παραπεμπτικά
-                  </span>
+                    {npResult.total}  {t("παραπεμπτικά")}</span>
                   {!!npResult.alreadyImportedCount && (
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 border border-gray-200">
-                      {npResult.alreadyImportedCount} ήδη εισαγμένα (κρυμμένα)
-                    </span>
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700">
+                      {npResult.alreadyImportedCount}  {t("ήδη εισαγμένα (κρυμμένα)")}</span>
                   )}
                   {(() => {
                     const expiredCount = npResult.referrals.filter(r =>
                       isExpired(r.expiryDate)
                     ).length;
                     return expiredCount > 0 ? (
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200 font-medium">
-                        {expiredCount} ληγμένα (δεν καταχωρούνται)
-                      </span>
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-red-50 dark:bg-red-900/25 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 font-medium">
+                        {expiredCount}  {t("ληγμένα (δεν καταχωρούνται)")}</span>
                     ) : null;
                   })()}
                 </div>
 
                 {/* Νέα πεδία ασθενούς */}
                 {!npResult.existingPatient && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3 p-3 bg-amber-50/60 border border-amber-200 rounded-lg">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3 p-3 bg-amber-50/60 dark:bg-amber-900/25 border border-amber-200 dark:border-amber-800 rounded-lg">
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
-                        Ημ. Γέννησης (προαιρετικό)
-                      </label>
+                      <label className="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">
+                        {t("Ημ. Γέννησης (προαιρετικό)")}</label>
                       <input
                         type="date"
                         value={npDob}
@@ -2428,15 +2417,15 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">Φύλο</label>
+                      <label className="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">{t("Φύλο")}</label>
                       <select
                         value={npGender}
                         onChange={e => setNpGender(e.target.value as 'MALE' | 'FEMALE' | 'OTHER')}
                         className="input-field text-sm"
                       >
-                        <option value="MALE">♂ Άνδρας</option>
-                        <option value="FEMALE">♀ Γυναίκα</option>
-                        <option value="OTHER">⚧ Άλλο</option>
+                        <option value="MALE">{t("♂ Άνδρας")}</option>
+                        <option value="FEMALE">{t("♀ Γυναίκα")}</option>
+                        <option value="OTHER">{t("⚧ Άλλο")}</option>
                       </select>
                     </div>
                   </div>
@@ -2448,19 +2437,18 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                     type="button"
                     onClick={toggleAllNpReferrals}
                     disabled={selectableCount === 0}
-                    className="text-xs font-medium text-emerald-700 hover:text-emerald-800 disabled:text-gray-400 disabled:cursor-not-allowed"
+                    className="text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:text-emerald-800 dark:hover:text-emerald-200 disabled:text-gray-400 disabled:cursor-not-allowed"
                   >
                     {npSelected.size > 0 && npSelected.size === selectableCount
-                      ? 'Αποεπιλογή όλων'
-                      : 'Επιλογή όλων'}
+                      ? t("Αποεπιλογή όλων")
+                      : t("Επιλογή όλων")}
                   </button>
-                  <span className="text-xs text-gray-500">
-                    {npSelected.size} επιλεγμένα
-                  </span>
+                  <span className="text-xs text-gray-500 dark:text-gray-400">
+                    {npSelected.size}  {t("επιλεγμένα")}</span>
                 </div>
 
                 {/* Λίστα παραπεμπτικών */}
-                <div className="max-h-80 overflow-y-auto border border-gray-200 rounded-lg divide-y divide-gray-100">
+                <div className="max-h-80 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-lg divide-y divide-gray-100 dark:divide-gray-700">
                   {npResult.referrals.map(ref => {
                     const expired = isExpired(ref.expiryDate);
                     const checked = npSelected.has(ref.barcode);
@@ -2469,10 +2457,10 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                         key={ref.barcode}
                         className={`flex items-start gap-3 p-3 transition-colors ${
                           expired
-                            ? 'bg-red-50/50 cursor-not-allowed'
+                            ? 'bg-red-50/50 dark:bg-red-900/20 cursor-not-allowed'
                             : checked
-                            ? 'bg-emerald-50 cursor-pointer'
-                            : 'hover:bg-gray-50 cursor-pointer'
+                            ? 'bg-emerald-50 dark:bg-emerald-900/25 cursor-pointer'
+                            : 'hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer'
                         }`}
                       >
                         <input
@@ -2486,25 +2474,23 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                           <div className="flex flex-wrap items-center gap-2">
                             <span
                               className={`font-mono text-xs font-medium ${
-                                expired ? 'text-gray-400 line-through' : 'text-gray-900'
+                                expired ? 'text-gray-400 line-through' : 'text-gray-900 dark:text-gray-100'
                               }`}
                             >
                               {ref.barcode}
                             </span>
                             {expired && (
-                              <span className="text-[11px] px-1.5 py-0.5 rounded bg-red-100 text-red-700 font-semibold">
-                                ΛΗΓΜΕΝΟ
-                              </span>
+                              <span className="text-[11px] px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 font-semibold">
+                                {t("ΛΗΓΜΕΝΟ")}</span>
                             )}
                             {ref.statusName && (
-                              <span className="text-[11px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">
+                              <span className="text-[11px] px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
                                 {ref.statusName}
                               </span>
                             )}
                             {ref.isProactive && (
-                              <span className="text-[11px] px-1.5 py-0.5 rounded bg-purple-50 text-purple-700">
-                                Προληπτική
-                              </span>
+                              <span className="text-[11px] px-1.5 py-0.5 rounded bg-purple-50 dark:bg-purple-900/25 text-purple-700 dark:text-purple-300">
+                                {t("Προληπτική")}</span>
                             )}
                             {ref.socialInsuranceShortName && (
                               <span className="text-[11px] text-gray-400">
@@ -2514,14 +2500,14 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                           </div>
                           <p
                             className={`text-sm mt-0.5 truncate ${
-                              expired ? 'text-gray-400' : 'text-gray-700'
+                              expired ? 'text-gray-400' : 'text-gray-700 dark:text-gray-200'
                             }`}
                           >
                             {ref.examinationGroupName || '—'}
                           </p>
                           <p className="text-xs text-gray-400 mt-0.5">
-                            Έκδοση: {ref.issueDate ? ref.issueDate.slice(0, 10) : '—'}
-                            {ref.expiryDate && ` · Λήξη: ${ref.expiryDate.slice(0, 10)}`}
+                            {t("Έκδοση:")} {ref.issueDate ? ref.issueDate.slice(0, 10) : '—'}
+                            {ref.expiryDate && ` ${t("· Λήξη:")} ${ref.expiryDate.slice(0, 10)}`}
                           </p>
                         </div>
                       </label>
@@ -2531,9 +2517,8 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
 
                 {/* Ενέργεια εισαγωγής */}
                 <div className="flex items-center justify-between gap-3 mt-4">
-                  <p className="text-xs text-gray-500">
-                    Θα δημιουργηθεί επίσκεψη «Άυλη συνταγογράφηση» με ημερομηνία σήμερα.
-                  </p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    {t("Θα δημιουργηθεί επίσκεψη «Άυλη συνταγογράφηση» με ημερομηνία σήμερα.")}</p>
                   <button
                     type="button"
                     onClick={handleNopaperImport}
@@ -2546,8 +2531,8 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                       <Send className="w-4 h-4" />
                     )}
                     {npImporting
-                      ? 'Εισαγωγή...'
-                      : `Εισαγωγή ${npSelected.size > 0 ? `(${npSelected.size})` : ''}`}
+                      ? t("Εισαγωγή...")
+                      : `${t("Εισαγωγή")} ${npSelected.size > 0 ? `(${npSelected.size})` : ''}`}
                   </button>
                 </div>
               </div>
@@ -2569,22 +2554,19 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
           }}
           className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl border-2 transition-colors text-left ${
             showBarcode
-              ? 'border-sky-500 bg-sky-50'
-              : 'border-gray-200 bg-white hover:border-sky-400 hover:bg-sky-50/40'
+              ? 'border-sky-500 bg-sky-50 dark:bg-sky-900/25'
+              : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:border-sky-400 hover:bg-sky-50/40 dark:hover:bg-sky-900/25'
           }`}
         >
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-sky-100 flex items-center justify-center shrink-0">
-              <Barcode className="w-5 h-5 text-sky-700" />
+            <div className="w-9 h-9 rounded-lg bg-sky-100 dark:bg-sky-900/40 flex items-center justify-center shrink-0">
+              <Barcode className="w-5 h-5 text-sky-700 dark:text-sky-300" />
             </div>
             <div>
-              <p className="text-sm font-semibold text-gray-900">
-                Αναζήτηση Παραπεμπτικών με Barcode
-              </p>
-              <p className="text-xs text-gray-500">
-                Άντληση παραπεμπτικού προς εκτέλεση και δημιουργία νέας επίσκεψης με τις
-                εξετάσεις του
-              </p>
+              <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                {t("Αναζήτηση Παραπεμπτικών με Barcode")}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {t("Άντληση παραπεμπτικού προς εκτέλεση και δημιουργία νέας επίσκεψης με τις εξετάσεις του")}</p>
             </div>
           </div>
           <ChevronDown
@@ -2595,12 +2577,11 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
         </button>
 
         {showBarcode && (
-          <div className="mt-3 p-5 bg-white rounded-xl border border-sky-200 shadow-sm">
+          <div className="mt-3 p-5 bg-white dark:bg-gray-800 rounded-xl border border-sky-200 dark:border-sky-800 shadow-sm">
             <form onSubmit={handleBarcodeSearch} className="flex flex-col sm:flex-row gap-3 items-start sm:items-end">
               <div className="flex-1 w-full">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Barcode Παραπεμπτικού *
-                </label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
+                  {t("Barcode Παραπεμπτικού *")}</label>
                 <input
                   type="text"
                   value={bcValue}
@@ -2609,7 +2590,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                     setBcError(null);
                   }}
                   className="input-field font-mono"
-                  placeholder="π.χ. 23565656565"
+                  placeholder={t("π.χ. 23565656565")}
                   autoComplete="off"
                 />
               </div>
@@ -2623,33 +2604,32 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                 ) : (
                   <Search className="w-4 h-4" />
                 )}
-                {bcSearching ? 'Άντληση...' : 'Άντληση'}
+                {bcSearching ? t("Άντληση...") : t("Άντληση")}
               </button>
             </form>
 
             {bcError && (
-              <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex items-start gap-2">
+              <div className="mt-3 p-3 bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
                 <span>{bcError}</span>
               </div>
             )}
 
             {bcSuccess && (
-              <div className="mt-3 p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-sm">
+              <div className="mt-3 p-3 bg-emerald-50 dark:bg-emerald-900/25 border border-emerald-200 dark:border-emerald-800 rounded-lg text-emerald-800 dark:text-emerald-200 text-sm">
                 <div className="flex items-start gap-2">
                   <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
                   <div>
                     <p className="font-medium">{bcSuccess.message}</p>
-                    <p className="mt-0.5 text-emerald-700">
+                    <p className="mt-0.5 text-emerald-700 dark:text-emerald-300">
                       {bcSuccess.examCount > 0 && (
                         <>
-                          {bcSuccess.fullExecution === false ? 'Μερική εκτέλεση' : 'Ολική εκτέλεση'} ·{' '}
-                          <strong>{bcSuccess.examCount}</strong> εξετάσεις
-                          {' · '}
+                          {bcSuccess.fullExecution === false ? t("Μερική εκτέλεση") : t("Ολική εκτέλεση")} ·{' '}
+                          <strong>{bcSuccess.examCount}</strong>  {t("εξετάσεις")}{' · '}
                         </>
                       )}
-                      {bcSuccess.patientCreated && 'Δημιουργήθηκε νέος ασθενής · '}
-                      Επίσκεψη:{' '}
+                      {bcSuccess.patientCreated && t("Δημιουργήθηκε νέος ασθενής · ")}
+                      {t("Επίσκεψη:")}{' '}
                       <span className="font-mono text-xs">{bcSuccess.visitId}</span>
                     </p>
                   </div>
@@ -2661,79 +2641,76 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
               <div className="mt-4">
                 {/* Κατάσταση */}
                 <div className="flex flex-wrap items-center gap-2 mb-3 text-sm">
-                  <span className="font-mono font-medium text-gray-900">
+                  <span className="font-mono font-medium text-gray-900 dark:text-gray-100">
                     {bcResult.referral.barcode}
                   </span>
                   {bcResult.referral.status && (
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 border border-gray-200">
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700">
                       {bcResult.referral.status}
                     </span>
                   )}
                   {bcResult.expired ? (
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-200 font-semibold">
-                      ΛΗΓΜΕΝΟ — δεν καταχωρείται
-                    </span>
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 font-semibold">
+                      {t("ΛΗΓΜΕΝΟ — δεν καταχωρείται")}</span>
                   ) : (
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">
-                      Έγκυρο
-                    </span>
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-900/25 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-medium">
+                      {t("Έγκυρο")}</span>
                   )}
                   {bcResult.alreadyImported && (
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-medium">
-                      Έχει ήδη καταχωρηθεί
-                    </span>
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-900/25 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-medium">
+                      {t("Έχει ήδη καταχωρηθεί")}</span>
                   )}
                   <span
                     className={`text-xs px-2 py-0.5 rounded-full font-medium ${
                       bcResult.existingPatient
-                        ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                        : 'bg-amber-50 text-amber-700 border border-amber-200'
+                        ? 'bg-blue-50 dark:bg-blue-900/25 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
+                        : 'bg-amber-50 dark:bg-amber-900/25 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
                     }`}
                   >
                     {bcResult.existingPatient
-                      ? 'Υπάρχων ασθενής'
-                      : 'Θα δημιουργηθεί νέος ασθενής'}
+                      ? t("Υπάρχων ασθενής")
+                      : t("Θα δημιουργηθεί νέος ασθενής")}
                   </span>
                   {!!bcResult.referral.totalExecutions && (
                     <span className="text-xs text-gray-400">
-                      Εκτελέσεις: {bcResult.referral.totalExecutions}
+                      {t("Εκτελέσεις:")} {bcResult.referral.totalExecutions}
                     </span>
                   )}
                 </div>
 
                 {/* Στοιχεία */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="p-3 border border-gray-200 rounded-lg">
-                    <p className="text-xs text-gray-400 mb-0.5">Ασθενής</p>
-                    <p className="text-sm font-medium text-gray-900">
+                  <div className="p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
+                    <p className="text-xs text-gray-400 mb-0.5">{t("Ασθενής")}</p>
+                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
                       {bcResult.referral.patient?.fullName || '—'}
                     </p>
                   </div>
-                  <div className="p-3 border border-gray-200 rounded-lg">
-                    <p className="text-xs text-gray-400 mb-0.5">ΑΜΚΑ</p>
-                    <p className="text-sm font-medium text-gray-900">
+                  <div className="p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
+                    <p className="text-xs text-gray-400 mb-0.5">{t("ΑΜΚΑ")}</p>
+                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
                       {bcResult.referral.patient?.amka || '—'}
                     </p>
                   </div>
-                  <div className="p-3 border border-gray-200 rounded-lg sm:col-span-2">
-                    <p className="text-xs text-gray-400 mb-0.5">Ομάδα Εξετάσεων</p>
-                    <p className="text-sm font-medium text-gray-900">
+                  <div className="p-3 border border-gray-200 dark:border-gray-700 rounded-lg sm:col-span-2">
+                    <p className="text-xs text-gray-400 mb-0.5">{t("Ομάδα Εξετάσεων")}</p>
+                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
                       {bcResult.referral.examGroupName || '—'}
                     </p>
                   </div>
-                  <div className="p-3 border border-gray-200 rounded-lg">
-                    <p className="text-xs text-gray-400 mb-0.5">Έκδοση</p>
-                    <p className="text-sm font-medium text-gray-900">
+                  <div className="p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
+                    <p className="text-xs text-gray-400 mb-0.5">{t("Έκδοση")}</p>
+                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
                       {bcResult.referral.authoredOn
                         ? bcResult.referral.authoredOn.slice(0, 10)
                         : '—'}
                     </p>
                   </div>
-                  <div className="p-3 border border-gray-200 rounded-lg">
-                    <p className="text-xs text-gray-400 mb-0.5">Λήξη εκτέλεσης</p>
+                  <div className="p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
+                    <p className="text-xs text-gray-400 mb-0.5">{t("Λήξη εκτέλεσης")}</p>
                     <p
                       className={`text-sm font-medium ${
-                        bcResult.expired ? 'text-red-700' : 'text-gray-900'
+                        bcResult.expired ? 'text-red-700 dark:text-red-300' : 'text-gray-900 dark:text-gray-100'
                       }`}
                     >
                       {(() => {
@@ -2746,17 +2723,17 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                     </p>
                     <p
                       className={`text-[11px] mt-0.5 ${
-                        bcResult.expired ? 'text-red-600 font-medium' : 'text-gray-400'
+                        bcResult.expired ? 'text-red-600 dark:text-red-400 font-medium' : 'text-gray-400'
                       }`}
                     >
                       {bcResult.expiryMessage ||
-                        (bcResult.expired ? 'Έχει λήξει' : 'Εντός ισχύος')}
+                        (bcResult.expired ? t("Έχει λήξει") : t("Εντός ισχύος"))}
                     </p>
                   </div>
                   {bcResult.referral.reason && (
-                    <div className="p-3 border border-gray-200 rounded-lg sm:col-span-2">
-                      <p className="text-xs text-gray-400 mb-0.5">Αιτιολογία</p>
-                      <p className="text-sm text-gray-900">{bcResult.referral.reason}</p>
+                    <div className="p-3 border border-gray-200 dark:border-gray-700 rounded-lg sm:col-span-2">
+                      <p className="text-xs text-gray-400 mb-0.5">{t("Αιτιολογία")}</p>
+                      <p className="text-sm text-gray-900 dark:text-gray-100">{bcResult.referral.reason}</p>
                     </div>
                   )}
                 </div>
@@ -2764,30 +2741,27 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                 {/* Εξετάσεις */}
                 <div className="mt-3">
                   <div className="flex items-center justify-between mb-1.5">
-                    <p className="text-xs font-medium text-gray-600">
-                      Εξετάσεις παραπεμπτικού ({bcResult.referral.exams.length}) — επιλέξτε όσες θα
-                      εκτελεστούν
-                    </p>
+                    <p className="text-xs font-medium text-gray-600 dark:text-gray-300">
+                      {t("Εξετάσεις παραπεμπτικού (")}{bcResult.referral.exams.length}{t(") — επιλέξτε όσες θα εκτελεστούν")}</p>
                     {bcResult.referral.exams.length > 1 && (
                       <button
                         type="button"
                         onClick={toggleAllBcExams}
                         disabled={bcResult.alreadyImported || bcResult.expired}
-                        className="text-xs font-medium text-sky-700 hover:text-sky-800 disabled:text-gray-400 disabled:cursor-not-allowed"
+                        className="text-xs font-medium text-sky-700 dark:text-sky-300 hover:text-sky-800 dark:hover:text-sky-200 disabled:text-gray-400 disabled:cursor-not-allowed"
                       >
                         {bcSelectedExams.size === bcResult.referral.exams.length
-                          ? 'Αποεπιλογή όλων'
-                          : 'Επιλογή όλων'}
+                          ? t("Αποεπιλογή όλων")
+                          : t("Επιλογή όλων")}
                       </button>
                     )}
                   </div>
 
                   {bcResult.referral.exams.length === 0 ? (
                     <p className="text-sm text-gray-400 italic">
-                      Δεν επιστράφηκαν εξετάσεις για αυτό το παραπεμπτικό.
-                    </p>
+                      {t("Δεν επιστράφηκαν εξετάσεις για αυτό το παραπεμπτικό.")}</p>
                   ) : (
-                    <div className="border border-gray-200 rounded-lg divide-y divide-gray-100 max-h-64 overflow-y-auto">
+                    <div className="border border-gray-200 dark:border-gray-700 rounded-lg divide-y divide-gray-100 dark:divide-gray-700 max-h-64 overflow-y-auto">
                       {bcResult.referral.exams.map((exam, i) => {
                         const lineId = String(exam.lineId);
                         const checked = bcSelectedExams.has(lineId);
@@ -2798,8 +2772,8 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                             className={`flex items-start gap-3 p-2.5 transition-colors ${
                               locked
                                 ? 'cursor-not-allowed opacity-70'
-                                : 'cursor-pointer hover:bg-gray-50'
-                            } ${checked && !locked ? 'bg-sky-50/60' : ''}`}
+                                : 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50'
+                            } ${checked && !locked ? 'bg-sky-50/60 dark:bg-sky-900/25' : ''}`}
                           >
                             <input
                               type="checkbox"
@@ -2808,9 +2782,9 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                               onChange={() => toggleBcExam(lineId)}
                               className="mt-0.5 w-4 h-4 accent-sky-600 disabled:opacity-40"
                             />
-                            <Beaker className="w-4 h-4 text-sky-600 mt-0.5 shrink-0" />
+                            <Beaker className="w-4 h-4 text-sky-600 dark:text-sky-400 mt-0.5 shrink-0" />
                             <div className="min-w-0 flex-1">
-                              <p className="text-sm text-gray-800">{exam.name}</p>
+                              <p className="text-sm text-gray-800 dark:text-gray-200">{exam.name}</p>
                               <p className="text-[11px] text-gray-400 font-mono">
                                 {exam.examId && `examId: ${exam.examId}`}
                                 {exam.examId && exam.lineId && ' · '}
@@ -2818,7 +2792,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                                 {typeof exam.executionPrice === 'number' &&
                                   ` · ${exam.executionPrice.toFixed(2)} €`}
                                 {typeof exam.participationAmount === 'number' &&
-                                  ` · συμμετοχή ${exam.participationAmount.toFixed(2)} €`}
+                                  ` ${t("· συμμετοχή")} ${exam.participationAmount.toFixed(2)} €`}
                               </p>
                             </div>
                           </label>
@@ -2829,26 +2803,23 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
 
                   {bcResult.referral.exams.length > 0 && (
                     <div className="flex items-center justify-between mt-1.5 px-1">
-                      <span className="text-xs text-gray-500">
-                        {bcSelectedExams.size} από {bcResult.referral.exams.length} επιλεγμένες
-                        {bcSelectedExams.size > 0 &&
+                      <span className="text-xs text-gray-500 dark:text-gray-400">
+                        {bcSelectedExams.size}  {t("από")} {bcResult.referral.exams.length}  {t("επιλεγμένες")}{bcSelectedExams.size > 0 &&
                           bcSelectedExams.size === bcResult.referral.exams.length && (
-                            <span className="ml-1.5 text-emerald-700 font-medium">
-                              · ολική εκτέλεση
-                            </span>
+                            <span className="ml-1.5 text-emerald-700 dark:text-emerald-300 font-medium">
+                              {t("· ολική εκτέλεση")}</span>
                           )}
                         {bcSelectedExams.size > 0 &&
                           bcSelectedExams.size < bcResult.referral.exams.length && (
-                            <span className="ml-1.5 text-amber-700 font-medium">
-                              · μερική εκτέλεση
-                            </span>
+                            <span className="ml-1.5 text-amber-700 dark:text-amber-300 font-medium">
+                              {t("· μερική εκτέλεση")}</span>
                           )}
                       </span>
                       {bcSelectedExams.size > 0 && (
-                        <span className="text-xs text-gray-500 flex items-center gap-3">
+                        <span className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-3">
                           <span>
-                            Σύνολο:{' '}
-                            <strong className="text-gray-800">
+                            {t("Σύνολο:")}{' '}
+                            <strong className="text-gray-800 dark:text-gray-200">
                               {bcResult.referral.exams
                                 .filter(e => bcSelectedExams.has(String(e.lineId)))
                                 .reduce((s, e) => s + (e.executionPrice || 0), 0)
@@ -2857,8 +2828,8 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                             </strong>
                           </span>
                           <span>
-                            Συμμετοχή:{' '}
-                            <strong className="text-amber-700">
+                            {t("Συμμετοχή:")}{' '}
+                            <strong className="text-amber-700 dark:text-amber-300">
                               {bcResult.referral.exams
                                 .filter(e => bcSelectedExams.has(String(e.lineId)))
                                 .reduce((s, e) => s + (e.participationAmount || 0), 0)
@@ -2873,23 +2844,18 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
 
                   {bcSelectedExams.size > 0 &&
                     bcSelectedExams.size < bcResult.referral.exams.length && (
-                      <div className="mt-2 p-2.5 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2">
-                        <AlertCircle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
-                        <p className="text-xs text-amber-800">
-                          <strong>Ο φορέας απαιτεί ολική εκτέλεση.</strong> Αν επιλέξετε μερική,
-                          το αίτημα θα απορριφθεί (σφάλμα 2018) — σε αυτή την περίπτωση θα
-                          επιλεγούν αυτόματα όλες οι εξετάσεις.
-                        </p>
+                      <div className="mt-2 p-2.5 bg-amber-50 dark:bg-amber-900/25 border border-amber-200 dark:border-amber-800 rounded-lg flex items-start gap-2">
+                        <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+                        <p className="text-xs text-amber-800 dark:text-amber-200">
+                          <strong>{t("Ο φορέας απαιτεί ολική εκτέλεση.")}</strong>  {t("Αν επιλέξετε μερική, το αίτημα θα απορριφθεί (σφάλμα 2018) — σε αυτή την περίπτωση θα επιλεγούν αυτόματα όλες οι εξετάσεις.")}</p>
                       </div>
                     )}
                 </div>
 
                 {/* Ενέργεια */}
                 <div className="flex items-center justify-between gap-3 mt-4">
-                  <p className="text-xs text-gray-500">
-                    Θα εκτελεστούν οι επιλεγμένες εξετάσεις στον φορέα και θα δημιουργηθεί νέα
-                    επίσκεψη «{IMPORT_VISIT_REASON_LABEL}» με ημερομηνία σήμερα.
-                  </p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    {t("Θα εκτελεστούν οι επιλεγμένες εξετάσεις στον φορέα και θα δημιουργηθεί νέα επίσκεψη «")}{IMPORT_VISIT_REASON_LABEL}{t("» με ημερομηνία σήμερα.")}</p>
                   <button
                     type="button"
                     onClick={handleBarcodeImport}
@@ -2907,10 +2873,10 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                       <Send className="w-4 h-4" />
                     )}
                     {bcImporting
-                      ? 'Εκτέλεση...'
+                      ? t("Εκτέλεση...")
                       : bcResult.alreadyImported
-                      ? 'Ήδη καταχωρημένο'
-                      : `Εκτέλεση & Καταχώρηση${
+                      ? t("Ήδη καταχωρημένο")
+                      : `${t("Εκτέλεση & Καταχώρηση")}${
                           bcSelectedExams.size > 0 ? ` (${bcSelectedExams.size})` : ''
                         }`}
                   </button>
@@ -2923,10 +2889,10 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
 
       {/* Error banner */}
       {error && (
-        <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2 text-red-700 text-sm">
+        <div className="mb-4 p-4 bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800 rounded-lg flex items-center gap-2 text-red-700 dark:text-red-300 text-sm">
           <AlertCircle className="w-4 h-4 shrink-0" />
           {error}
-          <button onClick={() => setError(null)} className="ml-auto text-red-400 hover:text-red-600">
+          <button onClick={() => setError(null)} className="ml-auto text-red-400 hover:text-red-600 dark:hover:text-red-400">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -2934,76 +2900,74 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
 
       {/* Visit Create Form */}
       {showVisitForm && (
-        <div className="mb-6 p-6 bg-white rounded-xl border border-gray-200 shadow-sm">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-            <Stethoscope className="w-5 h-5 text-primary-600" />
-            Νέα Επίσκεψη
-          </h3>
+        <div className="mb-6 p-6 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
+            <Stethoscope className="w-5 h-5 text-primary-600 dark:text-primary-400" />
+            {t("Νέα Επίσκεψη")}</h3>
           <form onSubmit={handleCreateVisit} className="space-y-4">
             {formError && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex items-center gap-2">
+              <div className="p-3 bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm flex items-center gap-2">
                 <AlertCircle className="w-4 h-4" />{formError}
               </div>
             )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Ασθενής *</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Ασθενής *")}</label>
                 <select value={selectedPatientId} onChange={(e) => setSelectedPatientId(e.target.value)} className="input-field" required>
-                  <option value="">-- Επιλέξτε ασθενή --</option>
+                  <option value="">{t("-- Επιλέξτε ασθενή --")}</option>
                   {patients.map(p => (
                     <option key={p.id} value={p.id}>{p.firstName} {p.lastName}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  <Calendar className="w-3.5 h-3.5 inline mr-1" />Ημερομηνία Επίσκεψης *
-                </label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
+                  <Calendar className="w-3.5 h-3.5 inline mr-1" />{t("Ημερομηνία Επίσκεψης *")}</label>
                 <input type="date" value={visitDate} onChange={(e) => setVisitDate(e.target.value)} className="input-field" required />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Κατάσταση</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Κατάσταση")}</label>
                 <select value={visitStatus} onChange={(e) => setVisitStatus(e.target.value as Visit['status'])} className="input-field">
-                  <option value="scheduled">📅 Προγραμματισμένη</option>
-                  <option value="in_progress">🔄 Σε εξέλιξη</option>
-                  <option value="completed">✅ Ολοκληρωμένη</option>
-                  <option value="cancelled">❌ Ακυρωμένη</option>
+                  <option value="scheduled">{t("📅 Προγραμματισμένη")}</option>
+                  <option value="in_progress">{t("🔄 Σε εξέλιξη")}</option>
+                  <option value="completed">{t("✅ Ολοκληρωμένη")}</option>
+                  <option value="cancelled">{t("❌ Ακυρωμένη")}</option>
                 </select>
               </div>
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Λόγος Επίσκεψης *</label>
-                <input type="text" value={visitReason} onChange={(e) => setVisitReason(e.target.value)} className="input-field" placeholder="π.χ. Ετήσιος έλεγχος, Πόνος στο στήθος" required />
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Λόγος Επίσκεψης *")}</label>
+                <input type="text" value={visitReason} onChange={(e) => setVisitReason(e.target.value)} className="input-field" placeholder={t("π.χ. Ετήσιος έλεγχος, Πόνος στο στήθος")} required />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Διάγνωση</label>
-                <input type="text" value={diagnosis} onChange={(e) => setDiagnosis(e.target.value)} className="input-field" placeholder="π.χ. Υπέρταση σταδίου Ι" />
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Διάγνωση")}</label>
+                <input type="text" value={diagnosis} onChange={(e) => setDiagnosis(e.target.value)} className="input-field" placeholder={t("π.χ. Υπέρταση σταδίου Ι")} />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Σημειώσεις</label>
-                <textarea value={visitNotes} onChange={(e) => setVisitNotes(e.target.value)} className="input-field min-h-[80px]" placeholder="Συμπτώματα, παρατηρήσεις..." rows={3} />
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Σημειώσεις")}</label>
+                <textarea value={visitNotes} onChange={(e) => setVisitNotes(e.target.value)} className="input-field min-h-[80px]" placeholder={t("Συμπτώματα, παρατηρήσεις...")} rows={3} />
               </div>
             </div>
             <div className="flex items-center gap-3">
               <button type="submit" disabled={creating} className="flex items-center gap-2 bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition-colors font-medium text-sm disabled:opacity-50">
                 {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-                {creating ? 'Δημιουργία...' : 'Δημιουργία'}
+                {creating ? t("Δημιουργία...") : t("Δημιουργία")}
               </button>
-              <button type="button" onClick={() => { setShowVisitForm(false); resetVisitForm(); }} className="text-gray-500 hover:text-gray-700 text-sm">Άκυρο</button>
+              <button type="button" onClick={() => { setShowVisitForm(false); resetVisitForm(); }} className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 text-sm">{t("Άκυρο")}</button>
             </div>
           </form>
         </div>
       )}
 
       {/* Filters */}
-      <div className="flex items-center gap-3 mb-4">
-        <div className="flex-1 relative">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
+        <div className="flex-1 relative min-w-0">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="input-field pl-9"
-            placeholder="Αναζήτηση σε επισκέψεις και παραπεμπτικά..."
+            placeholder={t("Αναζήτηση σε επισκέψεις και παραπεμπτικά...")}
           />
         </div>
         <div className="relative">
@@ -3011,10 +2975,10 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
           <select
             value={patientFilter}
             onChange={(e) => setPatientFilter(e.target.value)}
-            className="input-field pl-9 pr-8"
+            className="input-field pl-9 pr-8 sm:w-auto"
             data-testid="patient-filter"
           >
-            <option value="">Όλοι οι ασθενείς</option>
+            <option value="">{t("Όλοι οι ασθενείς")}</option>
             {patients.map(p => (
               <option key={p.id} value={p.id}>{p.firstName} {p.lastName}</option>
             ))}
@@ -3025,13 +2989,13 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
       {/* Banner φιλτραρίσματος ανά ασθενή */}
       {patientFilter && (
         <div
-          className="flex items-center justify-between gap-3 mb-4 px-4 py-3 bg-primary-50 border border-primary-200 rounded-lg"
+          className="flex items-center justify-between gap-3 mb-4 px-4 py-3 bg-primary-50 dark:bg-primary-900/30 border border-primary-200 dark:border-primary-800 rounded-lg"
           data-testid="patient-filter-banner"
         >
-          <div className="flex items-center gap-2 text-sm text-primary-800 min-w-0">
+          <div className="flex items-center gap-2 text-sm text-primary-800 dark:text-primary-300 min-w-0">
             <User className="w-4 h-4 shrink-0" />
             <span className="truncate">
-              Εμφανίζονται μόνο οι επισκέψεις του ασθενούς{' '}
+              {t("Εμφανίζονται μόνο οι επισκέψεις του ασθενούς")}{' '}
               <strong>
                 {filteredPatient
                   ? `${filteredPatient.firstName} ${filteredPatient.lastName}`
@@ -3040,63 +3004,60 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                   : getPatientName(patientFilter)}
               </strong>
               {filteredPatient?.amka && (
-                <span className="text-primary-600 font-mono"> · ΑΜΚΑ {filteredPatient.amka}</span>
+                <span className="text-primary-600 dark:text-primary-400 font-mono">  {t("· ΑΜΚΑ")} {filteredPatient.amka}</span>
               )}
             </span>
           </div>
           <button
             type="button"
             onClick={() => setPatientFilter('')}
-            className="flex items-center gap-1 text-xs font-medium text-primary-700 hover:text-primary-900 hover:bg-primary-100 px-2.5 py-1.5 rounded-lg transition-colors shrink-0"
+            className="flex items-center gap-1 text-xs font-medium text-primary-700 dark:text-primary-300 hover:text-primary-900 dark:hover:text-primary-200 hover:bg-primary-100 dark:hover:bg-primary-900/50 px-2.5 py-1.5 rounded-lg transition-colors shrink-0"
           >
             <X className="w-3.5 h-3.5" />
-            Καθαρισμός φίλτρου
-          </button>
+            {t("Καθαρισμός φίλτρου")}</button>
         </div>
       )}
 
       {/* Count */}
-      <p className="text-sm text-gray-500 mb-4">
-        {filteredVisits.length} {filteredVisits.length === 1 ? 'επίσκεψη' : 'επισκέψεις'}
+      <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+        {filteredVisits.length} {filteredVisits.length === 1 ? t("επίσκεψη") : t("επισκέψεις")}
       </p>
 
       {/* Loading */}
       {loading && (
         <div className="flex items-center justify-center py-12 text-gray-400 gap-2">
           <Loader2 className="w-5 h-5 animate-spin" />
-          Φόρτωση δεδομένων...
-        </div>
+          {t("Φόρτωση δεδομένων...")}</div>
       )}
 
       {/* Empty */}
       {!loading && visits.length === 0 && (
-        <div className="text-center py-16 bg-gray-50 rounded-xl border border-dashed border-gray-300">
-          <ClipboardList className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-          <p className="text-gray-500 font-medium">Δεν βρέθηκαν επισκέψεις</p>
+        <div className="text-center py-16 bg-gray-50 dark:bg-gray-900 rounded-xl border border-dashed border-gray-300 dark:border-gray-600">
+          <ClipboardList className="w-12 h-12 text-gray-300 dark:text-gray-500 mx-auto mb-3" />
+          <p className="text-gray-500 dark:text-gray-400 font-medium">{t("Δεν βρέθηκαν επισκέψεις")}</p>
           <p className="text-gray-400 text-sm mt-1">
             {patientFilter
-              ? 'Ο συγκεκριμένος ασθενής δεν έχει καταχωρημένες επισκέψεις'
-              : 'Δημιουργήστε μια νέα επίσκεψη για να ξεκινήσετε'}
+              ? t("Ο συγκεκριμένος ασθενής δεν έχει καταχωρημένες επισκέψεις")
+              : t("Δημιουργήστε μια νέα επίσκεψη για να ξεκινήσετε")}
           </p>
           {patientFilter && (
             <button
               type="button"
               onClick={() => setPatientFilter('')}
-              className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary-600 hover:text-primary-700"
+              className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300"
             >
               <X className="w-4 h-4" />
-              Εμφάνιση όλων των ασθενών
-            </button>
+              {t("Εμφάνιση όλων των ασθενών")}</button>
           )}
         </div>
       )}
 
       {/* Empty search */}
       {!loading && visits.length > 0 && filteredVisits.length === 0 && (
-        <div className="text-center py-16 bg-gray-50 rounded-xl border border-dashed border-gray-300">
-          <Search className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-          <p className="text-gray-500 font-medium">Δεν βρέθηκαν αποτελέσματα</p>
-          <p className="text-gray-400 text-sm mt-1">Δοκιμάστε διαφορετικό όρο αναζήτησης</p>
+        <div className="text-center py-16 bg-gray-50 dark:bg-gray-900 rounded-xl border border-dashed border-gray-300 dark:border-gray-600">
+          <Search className="w-12 h-12 text-gray-300 dark:text-gray-500 mx-auto mb-3" />
+          <p className="text-gray-500 dark:text-gray-400 font-medium">{t("Δεν βρέθηκαν αποτελέσματα")}</p>
+          <p className="text-gray-400 text-sm mt-1">{t("Δοκιμάστε διαφορετικό όρο αναζήτησης")}</p>
         </div>
       )}
 
@@ -3106,50 +3067,48 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
         const isExpanded = expandedVisits.has(visit.id) || search.length > 0;
 
         return (
-          <div key={visit.id} className="mb-3 bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow overflow-hidden">
+          <div key={visit.id} className="mb-3 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow overflow-hidden">
             {editingVisitId === visit.id ? (
               /* ── Visit Edit Mode ── */
               <form onSubmit={handleUpdateVisit} className="p-4">
                 {formError && (
-                  <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex items-center gap-2">
+                  <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm flex items-center gap-2">
                     <AlertCircle className="w-4 h-4" />{formError}
                   </div>
                 )}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Ημερομηνία *</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Ημερομηνία *")}</label>
                     <input type="date" value={editVisitDate} onChange={(e) => setEditVisitDate(e.target.value)} className="input-field" required />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Κατάσταση</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Κατάσταση")}</label>
                     <select value={editVisitStatus} onChange={(e) => setEditVisitStatus(e.target.value as Visit['status'])} className="input-field">
-                      <option value="scheduled">📅 Προγραμματισμένη</option>
-                      <option value="in_progress">🔄 Σε εξέλιξη</option>
-                      <option value="completed">✅ Ολοκληρωμένη</option>
-                      <option value="cancelled">❌ Ακυρωμένη</option>
+                      <option value="scheduled">{t("📅 Προγραμματισμένη")}</option>
+                      <option value="in_progress">{t("🔄 Σε εξέλιξη")}</option>
+                      <option value="completed">{t("✅ Ολοκληρωμένη")}</option>
+                      <option value="cancelled">{t("❌ Ακυρωμένη")}</option>
                     </select>
                   </div>
                   <div className="md:col-span-2">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Λόγος Επίσκεψης *</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Λόγος Επίσκεψης *")}</label>
                     <input type="text" value={editReason} onChange={(e) => setEditReason(e.target.value)} className="input-field" required />
                   </div>
                   <div className="md:col-span-2">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Διάγνωση</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Διάγνωση")}</label>
                     <input type="text" value={editDiagnosis} onChange={(e) => setEditDiagnosis(e.target.value)} className="input-field" />
                   </div>
                   <div className="md:col-span-2">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Σημειώσεις</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Σημειώσεις")}</label>
                     <textarea value={editNotes} onChange={(e) => setEditNotes(e.target.value)} className="input-field min-h-[80px]" rows={3} />
                   </div>
                 </div>
                 <div className="flex items-center gap-2 mt-4">
                   <button type="submit" disabled={savingVisit} className="flex items-center gap-1.5 bg-primary-600 text-white px-3 py-1.5 rounded-lg hover:bg-primary-700 transition-colors text-sm disabled:opacity-50">
                     {savingVisit ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                    Αποθήκευση
-                  </button>
-                  <button type="button" onClick={cancelEditVisit} className="flex items-center gap-1.5 text-gray-500 hover:text-gray-700 px-3 py-1.5 text-sm">
-                    <X className="w-4 h-4" /> Άκυρο
-                  </button>
+                    {t("Αποθήκευση")}</button>
+                  <button type="button" onClick={cancelEditVisit} className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 px-3 py-1.5 text-sm">
+                    <X className="w-4 h-4" />  {t("Άκυρο")}</button>
                 </div>
               </form>
             ) : (
@@ -3157,35 +3116,35 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
               <>
                 <button
                   onClick={() => toggleVisit(visit.id)}
-                  className="w-full p-4 flex items-center justify-between hover:bg-gray-50 transition-colors text-left"
+                  className="w-full p-4 flex items-center justify-between gap-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors text-left"
                 >
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-full bg-primary-100 flex items-center justify-center shrink-0">
-                      <Stethoscope className="w-6 h-6 text-primary-600" />
+                  <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+                    <div className="w-12 h-12 rounded-full bg-primary-100 dark:bg-primary-900/50 flex items-center justify-center shrink-0">
+                      <Stethoscope className="w-6 h-6 text-primary-600 dark:text-primary-400" />
                     </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <p className="font-medium text-gray-900">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="font-medium text-gray-900 dark:text-gray-100 break-words">
                           {visit.patientName || getPatientName(visit.patientId)}
                         </p>
                         <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${visitStatusColors[effectiveVisitStatus(visit)]}`}>
                           {visitStatusLabels[effectiveVisitStatus(visit)]}
                         </span>
                       </div>
-                      <div className="flex items-center gap-3 text-xs text-gray-500 mt-0.5">
+                      <div className="flex items-center gap-2 flex-wrap text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                         <span className="flex items-center gap-1">
-                          <Calendar className="w-3 h-3" />
-                          {new Date(visit.visitDate).toLocaleDateString('el-GR')}
+                          <Calendar className="w-3 h-3 shrink-0" />
+                          {new Date(visit.visitDate).toLocaleDateString(dateLocale())}
                         </span>
                         <span>·</span>
                         <span className="flex items-center gap-1">
-                          <ClipboardList className="w-3 h-3" />
-                          {visit.reason}
+                          <ClipboardList className="w-3 h-3 shrink-0" />
+                          <span className="break-words">{visit.reason}</span>
                         </span>
                         {visit.diagnosis && (
                           <>
                             <span>·</span>
-                            <span>Διάγνωση: {visit.diagnosis}</span>
+                            <span className="break-words">{t("Διάγνωση:")} {visit.diagnosis}</span>
                           </>
                         )}
                       </div>
@@ -3194,9 +3153,10 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <span className={`text-xs px-2 py-1 rounded-full font-medium ${refCountByVisit(visit.id) > 0 ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-500'}`}>
-                      {refCountByVisit(visit.id)} {refCountByVisit(visit.id) === 1 ? 'παραπεμπτικό' : 'παραπεμπτικά'}
+                  <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                    <span className={`text-xs px-2 py-1 rounded-full font-medium whitespace-nowrap ${refCountByVisit(visit.id) > 0 ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300' : 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400'}`}>
+                      {refCountByVisit(visit.id)}
+                      <span className="hidden sm:inline"> {refCountByVisit(visit.id) === 1 ? t("παραπεμπτικό") : t("παραπεμπτικά")}</span>
                     </span>
                     {isExpanded ? <ChevronDown className="w-5 h-5 text-gray-400" /> : <ChevronRight className="w-5 h-5 text-gray-400" />}
                   </div>
@@ -3204,13 +3164,13 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
 
                 {/* Visit actions */}
                 <div className="px-4 pb-2 flex items-center gap-1">
-                  <button onClick={() => handlePrintVisit(visit)} className="p-1.5 text-gray-300 hover:text-blue-500 transition-colors rounded-lg hover:bg-blue-50" title="Εκτύπωση επίσκεψης">
+                  <button onClick={() => handlePrintVisit(visit)} className="p-1.5 text-gray-300 dark:text-gray-500 hover:text-blue-500 transition-colors rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/25" title={t("Εκτύπωση επίσκεψης")}>
                     <Printer className="w-4 h-4" />
                   </button>
-                  <button onClick={() => startEditVisit(visit)} className="p-1.5 text-gray-300 hover:text-primary-500 transition-colors rounded-lg hover:bg-primary-50" title="Επεξεργασία επίσκεψης">
+                  <button onClick={() => startEditVisit(visit)} className="p-1.5 text-gray-300 dark:text-gray-500 hover:text-primary-500 dark:hover:text-primary-400 transition-colors rounded-lg hover:bg-primary-50 dark:hover:bg-primary-900/30" title={t("Επεξεργασία επίσκεψης")}>
                     <Pencil className="w-4 h-4" />
                   </button>
-                  <button onClick={() => requestDeleteVisit(visit)} className="p-1.5 text-gray-300 hover:text-red-500 transition-colors rounded-lg hover:bg-red-50" title="Διαγραφή επίσκεψης">
+                  <button onClick={() => requestDeleteVisit(visit)} className="p-1.5 text-gray-300 dark:text-gray-500 hover:text-red-500 transition-colors rounded-lg hover:bg-red-50 dark:hover:bg-red-900/25" title={t("Διαγραφή επίσκεψης")}>
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
@@ -3219,62 +3179,61 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
 
             {/* ── Expanded: Referrals for this visit ── */}
             {isExpanded && (
-              <div className="border-t border-gray-100 bg-gray-50/50">
+              <div className="border-t border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50">
                 {/* Referral create form */}
                 {showReferralFormForVisit === visit.id && (
-                  <div className="p-4 border-b border-gray-100 bg-white">
-                    <h4 className="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-primary-600" />Νέο Παραπεμπτικό
-                    </h4>
+                  <div className="p-4 border-b border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800">
+                    <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3 flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-primary-600 dark:text-primary-400" />{t("Νέο Παραπεμπτικό")}</h4>
                     <form onSubmit={handleCreateReferral} className="space-y-3">
                       {refFormError && (
-                        <div className="p-2 bg-red-50 border border-red-200 rounded-lg text-red-700 text-xs flex items-center gap-2">
+                        <div className="p-2 bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-xs flex items-center gap-2">
                           <AlertCircle className="w-3.5 h-3.5" />{refFormError}
                         </div>
                       )}
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Ειδικότητα *</label>
+                          <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Ειδικότητα *")}</label>
                           <select value={refSpecialty} onChange={(e) => setRefSpecialty(e.target.value)} className="input-field text-sm" required>
-                            <option value="">-- Επιλέξτε ειδικότητα --</option>
-                            {specialties.map(s => <option key={s} value={s}>{s}</option>)}
+                            <option value="">{t("-- Επιλέξτε ειδικότητα --")}</option>
+                            {specialties.map(s => <option key={s} value={s}>{t(s)}</option>)}
                           </select>
                         </div>
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Κατάσταση</label>
+                          <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Κατάσταση")}</label>
                           <select value={refStatus} onChange={(e) => setRefStatus(e.target.value as Referral['status'])} className="input-field text-sm">
-                            <option value="pending">⏳ Εκκρεμεί</option>
-                            <option value="sent">📤 Απεστάλη</option>
-                            <option value="received">📥 Παραλήφθηκε</option>
-                            <option value="partially_executed">🔄 Σε εξέλιξη - Μερικώς Εκτελεσμένο</option>
-                            <option value="fully_executed">🔄 Σε εξέλιξη - Ολικώς Εκτελεσμένο</option>
-                            <option value="completed">✅ Ολοκληρώθηκε</option>
-                            <option value="cancelled">❌ Ακυρώθηκε</option>
+                            <option value="pending">{t("⏳ Εκκρεμεί")}</option>
+                            <option value="sent">{t("📤 Απεστάλη")}</option>
+                            <option value="received">{t("📥 Παραλήφθηκε")}</option>
+                            <option value="partially_executed">{t("🔄 Σε εξέλιξη - Μερικώς Εκτελεσμένο")}</option>
+                            <option value="fully_executed">{t("🔄 Σε εξέλιξη - Ολικώς Εκτελεσμένο")}</option>
+                            <option value="completed">{t("✅ Ολοκληρώθηκε")}</option>
+                            <option value="cancelled">{t("❌ Ακυρώθηκε")}</option>
                           </select>
                         </div>
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Ημερομηνία *</label>
+                          <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Ημερομηνία *")}</label>
                           <input type="date" value={refDate} onChange={(e) => setRefDate(e.target.value)} className="input-field text-sm" required />
                         </div>
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Νοσοκομείο</label>
-                          <input type="text" value={refHospital} onChange={(e) => setRefHospital(e.target.value)} className="input-field text-sm" placeholder="π.χ. Γενικό Νοσοκομείο Αθηνών" />
+                          <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Νοσοκομείο")}</label>
+                          <input type="text" value={refHospital} onChange={(e) => setRefHospital(e.target.value)} className="input-field text-sm" placeholder={t("π.χ. Γενικό Νοσοκομείο Αθηνών")} />
                         </div>
                         <div className="md:col-span-2">
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Λόγος Παραπομπής *</label>
-                          <input type="text" value={refReason} onChange={(e) => setRefReason(e.target.value)} className="input-field text-sm" placeholder="π.χ. Υπερηχογράφημα καρδιάς, Αξονική θώρακος" required />
+                          <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Λόγος Παραπομπής *")}</label>
+                          <input type="text" value={refReason} onChange={(e) => setRefReason(e.target.value)} className="input-field text-sm" placeholder={t("π.χ. Υπερηχογράφημα καρδιάς, Αξονική θώρακος")} required />
                         </div>
                         <div className="md:col-span-2">
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Σημειώσεις</label>
-                          <textarea value={refNotes} onChange={(e) => setRefNotes(e.target.value)} className="input-field text-sm min-h-[60px]" placeholder="Κλινικές πληροφορίες, ευρήματα..." rows={2} />
+                          <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Σημειώσεις")}</label>
+                          <textarea value={refNotes} onChange={(e) => setRefNotes(e.target.value)} className="input-field text-sm min-h-[60px]" placeholder={t("Κλινικές πληροφορίες, ευρήματα...")} rows={2} />
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
                         <button type="submit" disabled={creatingRef} className="flex items-center gap-1.5 bg-primary-600 text-white px-3 py-1.5 rounded-lg hover:bg-primary-700 transition-colors text-sm disabled:opacity-50">
                           {creatingRef ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-                          {creatingRef ? 'Δημιουργία...' : 'Δημιουργία'}
+                          {creatingRef ? t("Δημιουργία...") : t("Δημιουργία")}
                         </button>
-                        <button type="button" onClick={() => { setShowReferralFormForVisit(null); resetRefForm(); }} className="text-gray-500 hover:text-gray-700 text-sm">Άκυρο</button>
+                        <button type="button" onClick={() => { setShowReferralFormForVisit(null); resetRefForm(); }} className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 text-sm">{t("Άκυρο")}</button>
                       </div>
                     </form>
                   </div>
@@ -3283,34 +3242,33 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                 {/* Referrals list */}
                 {visitReferrals.length === 0 ? (
                   <div className="p-6 text-center text-gray-400 text-sm">
-                    <FileText className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-                    Δεν υπάρχουν παραπεμπτικά για αυτή την επίσκεψη
-                  </div>
+                    <FileText className="w-8 h-8 mx-auto mb-2 text-gray-300 dark:text-gray-500" />
+                    {t("Δεν υπάρχουν παραπεμπτικά για αυτή την επίσκεψη")}</div>
                 ) : (
-                  <div className="divide-y divide-gray-100">
+                  <div className="divide-y divide-gray-100 dark:divide-gray-700">
                     {visitReferrals.map(referral => (
-                      <div key={referral.id} className="p-4 pl-12">
+                      <div key={referral.id} className="p-4 sm:pl-12">
                           {/* Referral: Click to open modal */}
                           <button
                             onClick={() => setModalReferralId(referral.id)}
-                            className="w-full flex items-start justify-between hover:bg-purple-50/50 rounded-lg -m-1 p-1 transition-colors text-left group"
+                            className="w-full flex items-start justify-between gap-2 hover:bg-purple-50/50 dark:hover:bg-purple-900/20 rounded-lg -m-1 p-1 transition-colors text-left group"
                           >
-                              <div className="flex items-start gap-3">
-                                <div className="w-8 h-8 rounded-lg bg-purple-100 flex items-center justify-center shrink-0 mt-0.5">
-                                  <FileText className="w-4 h-4 text-purple-600" />
+                              <div className="flex items-start gap-2 sm:gap-3 min-w-0 flex-1">
+                                <div className="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-900/40 flex items-center justify-center shrink-0 mt-0.5">
+                                  <FileText className="w-4 h-4 text-purple-600 dark:text-purple-400" />
                                 </div>
-                                <div>
+                                <div className="min-w-0">
                                   <div className="flex items-center gap-2 flex-wrap">
-                                    <p className="font-medium text-gray-800 text-sm group-hover:text-purple-700">{referral.specialty}</p>
+                                    <p className="font-medium text-gray-800 dark:text-gray-200 text-sm group-hover:text-purple-700">{referral.specialty}</p>
                                     <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${referralStatusColors[referral.status]}`}>
                                       {referralStatusLabels[referral.status]}
                                     </span>
                                   </div>
-                                  <p className="text-sm text-gray-600 mt-0.5">{referral.reason}</p>
+                                  <p className="text-sm text-gray-600 dark:text-gray-300 mt-0.5 break-words">{referral.reason}</p>
                                   <div className="flex items-center gap-2 text-xs text-gray-400 mt-1 flex-wrap">
                                     <span className="flex items-center gap-1">
                                       <Calendar className="w-3 h-3" />
-                                      {new Date(referral.referralDate).toLocaleDateString('el-GR')}
+                                      {new Date(referral.referralDate).toLocaleDateString(dateLocale())}
                                     </span>
                                     {referral.hospital && (
                                       <>
@@ -3328,41 +3286,40 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                                 </div>
                               </div>
                               <div className="flex items-center gap-2 shrink-0 ml-2">
-                                <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${examCountByReferral(referral.id) > 0 ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-500'}`}>
-                                  {examCountByReferral(referral.id)} {examCountByReferral(referral.id) === 1 ? 'εξέταση' : 'εξετάσεις'}
+                                <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${examCountByReferral(referral.id) > 0 ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300' : 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400'}`}>
+                                  {examCountByReferral(referral.id)} {examCountByReferral(referral.id) === 1 ? t("εξέταση") : t("εξετάσεις")}
                                 </span>
-                                <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-purple-400" />
+                                <ChevronRight className="w-4 h-4 text-gray-300 dark:text-gray-500 group-hover:text-purple-400" />
                               </div>
                             </button>
 
                           {/* Barcode παραπεμπτικού (έξω από το κλικαμπλ card — όχι nested buttons) */}
-                          <div className="mt-1.5 flex flex-wrap items-center gap-2 pl-11 text-xs">
-                            <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 px-1.5 py-0.5 font-medium text-sky-700 ring-1 ring-inset ring-sky-100">
-                              <Barcode className="w-3 h-3" />
-                              Barcode παραπεμπτικού
-                            </span>
-                            <code className="font-mono text-[11px] font-semibold text-gray-700">
+                          <div className="mt-1.5 flex flex-wrap items-center gap-2 pl-0 sm:pl-11 text-xs">
+                            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-sky-50 dark:bg-sky-900/25 px-1.5 py-0.5 font-medium text-sky-700 dark:text-sky-300 ring-1 ring-inset ring-sky-100 dark:ring-sky-800">
+                              <Barcode className="w-3 h-3 shrink-0" />
+                              {t("Barcode παραπεμπτικού")}</span>
+                            <code className="font-mono text-[11px] font-semibold text-gray-700 dark:text-gray-200 break-all">
                               {referral.barcode || referral.id}
                             </code>
                             {!referral.barcode && (
-                              <span className="text-[10px] text-amber-600">(από κωδικό)</span>
+                              <span className="text-[10px] text-amber-600 dark:text-amber-400">{t("(από κωδικό)")}</span>
                             )}
                             <button
                               type="button"
                               onClick={() => void navigator.clipboard?.writeText(referral.barcode || referral.id)}
-                              className="p-1 text-gray-300 transition-colors hover:text-primary-500"
-                              title="Αντιγραφή barcode"
+                              className="p-1 text-gray-300 dark:text-gray-500 transition-colors hover:text-primary-500 dark:hover:text-primary-400"
+                              title={t("Αντιγραφή barcode")}
                             >
                               <FileText className="w-3 h-3" />
                             </button>
-                            <span className="text-gray-300">·</span>
-                            <span className="text-[11px] text-gray-500">Κωδικός (host query):</span>
-                            <code className="font-mono text-[11px] text-gray-700">{referral.id}</code>
+                            <span className="text-gray-300 dark:text-gray-500">·</span>
+                            <span className="text-[11px] text-gray-500 dark:text-gray-400">{t("Κωδικός (host query):")}</span>
+                            <code className="font-mono text-[11px] text-gray-700 dark:text-gray-200 break-all">{referral.id}</code>
                             <button
                               type="button"
                               onClick={() => void navigator.clipboard?.writeText(referral.id)}
-                              className="p-1 text-gray-300 transition-colors hover:text-primary-500"
-                              title="Αντιγραφή κωδικού"
+                              className="p-1 text-gray-300 dark:text-gray-500 transition-colors hover:text-primary-500 dark:hover:text-primary-400"
+                              title={t("Αντιγραφή κωδικού")}
                             >
                               <FileText className="w-3 h-3" />
                             </button>
@@ -3376,14 +3333,13 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
 
                 {/* Add referral button */}
                 {showReferralFormForVisit !== visit.id && (
-                  <div className="p-3 border-t border-gray-100">
+                  <div className="p-3 border-t border-gray-100 dark:border-gray-700">
                     <button
                       onClick={() => openRefForm(visit.id)}
-                      className="flex items-center gap-1.5 text-xs text-primary-600 hover:text-primary-700 hover:bg-primary-50 px-3 py-1.5 rounded-lg transition-colors font-medium"
+                      className="flex items-center gap-1.5 text-xs text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-900/30 px-3 py-1.5 rounded-lg transition-colors font-medium"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      Προσθήκη παραπεμπτικού
-                    </button>
+                      {t("Προσθήκη παραπεμπτικού")}</button>
                   </div>
                 )}
               </div>
@@ -3400,22 +3356,22 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
         const refAttachments = attachmentsByReferral[referral.id] || [];
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => { setModalReferralId(null); cancelEditReferral(); cancelEditExam(); }}>
-            <div className="bg-white rounded-xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col" onClick={e => e.stopPropagation()}>
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col" onClick={e => e.stopPropagation()}>
               {/* Modal Header */}
-              <div className="flex items-center justify-between p-4 border-b border-gray-200 shrink-0">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-purple-100 flex items-center justify-center shrink-0">
-                    <FileText className="w-5 h-5 text-purple-600" />
+              <div className="flex items-center justify-between gap-2 p-4 border-b border-gray-200 dark:border-gray-700 shrink-0">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-lg bg-purple-100 dark:bg-purple-900/40 flex items-center justify-center shrink-0">
+                    <FileText className="w-5 h-5 text-purple-600 dark:text-purple-400" />
                   </div>
-                  <div>
-                    <h3 className="font-semibold text-gray-900">{referral.specialty}</h3>
-                    <p className="text-xs text-gray-500">{referral.reason}</p>
+                  <div className="min-w-0">
+                    <h3 className="font-semibold text-gray-900 dark:text-gray-100 truncate">{referral.specialty}</h3>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{referral.reason}</p>
                   </div>
                 </div>
                 <button
                   onClick={() => { setModalReferralId(null); cancelEditReferral(); cancelEditExam(); }}
-                  className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors"
-                  title="Κλείσιμο"
+                  className="p-1.5 shrink-0 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                  title={t("Κλείσιμο")}
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -3429,83 +3385,80 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                     /* Referral Edit Form */
                     <form onSubmit={async (e) => { e.preventDefault(); await handleUpdateReferral(e); }} className="space-y-3">
                       {refFormError && (
-                        <div className="p-2 bg-red-50 border border-red-200 rounded-lg text-red-700 text-xs flex items-center gap-2">
+                        <div className="p-2 bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-xs flex items-center gap-2">
                           <AlertCircle className="w-3.5 h-3.5" />{refFormError}
                         </div>
                       )}
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Ειδικότητα *</label>
+                          <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Ειδικότητα *")}</label>
                           <select value={editRefSpecialty} onChange={(e) => setEditRefSpecialty(e.target.value)} className="input-field text-sm">
-                            <option value="">-- Επιλέξτε --</option>
-                            {specialties.map(s => <option key={s} value={s}>{s}</option>)}
+                            <option value="">{t("-- Επιλέξτε --")}</option>
+                            {specialties.map(s => <option key={s} value={s}>{t(s)}</option>)}
                           </select>
                         </div>
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Κατάσταση</label>
+                          <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Κατάσταση")}</label>
                           <select value={editRefStatus} onChange={(e) => setEditRefStatus(e.target.value as Referral['status'])} className="input-field text-sm">
-                            <option value="pending">⏳ Εκκρεμεί</option>
-                            <option value="sent">📤 Απεστάλη</option>
-                            <option value="received">📥 Παραλήφθηκε</option>
-                            <option value="partially_executed">🔄 Σε εξέλιξη - Μερικώς Εκτελεσμένο</option>
-                            <option value="fully_executed">🔄 Σε εξέλιξη - Ολικώς Εκτελεσμένο</option>
-                            <option value="completed">✅ Ολοκληρώθηκε</option>
-                            <option value="cancelled">❌ Ακυρώθηκε</option>
+                            <option value="pending">{t("⏳ Εκκρεμεί")}</option>
+                            <option value="sent">{t("📤 Απεστάλη")}</option>
+                            <option value="received">{t("📥 Παραλήφθηκε")}</option>
+                            <option value="partially_executed">{t("🔄 Σε εξέλιξη - Μερικώς Εκτελεσμένο")}</option>
+                            <option value="fully_executed">{t("🔄 Σε εξέλιξη - Ολικώς Εκτελεσμένο")}</option>
+                            <option value="completed">{t("✅ Ολοκληρώθηκε")}</option>
+                            <option value="cancelled">{t("❌ Ακυρώθηκε")}</option>
                           </select>
                         </div>
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Ημερομηνία *</label>
+                          <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Ημερομηνία *")}</label>
                           <input type="date" value={editRefDate} onChange={(e) => setEditRefDate(e.target.value)} className="input-field text-sm" required />
                         </div>
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Νοσοκομείο</label>
+                          <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Νοσοκομείο")}</label>
                           <input type="text" value={editRefHospital} onChange={(e) => setEditRefHospital(e.target.value)} className="input-field text-sm" />
                         </div>
                         <div className="md:col-span-2">
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Λόγος *</label>
+                          <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Λόγος *")}</label>
                           <input type="text" value={editRefReason} onChange={(e) => setEditRefReason(e.target.value)} className="input-field text-sm" required />
                         </div>
                         <div className="md:col-span-2">
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Σημειώσεις</label>
+                          <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">{t("Σημειώσεις")}</label>
                           <textarea value={editRefNotes} onChange={(e) => setEditRefNotes(e.target.value)} className="input-field text-sm min-h-[60px]" rows={2} />
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
                         <button type="submit" disabled={savingRef} className="flex items-center gap-1.5 bg-primary-600 text-white px-3 py-1.5 rounded-lg hover:bg-primary-700 transition-colors text-sm disabled:opacity-50">
                           {savingRef ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                          Αποθήκευση
-                        </button>
-                        <button type="button" onClick={cancelEditReferral} className="flex items-center gap-1.5 text-gray-500 hover:text-gray-700 px-3 py-1.5 text-sm">
-                          <X className="w-4 h-4" /> Άκυρο
-                        </button>
+                          {t("Αποθήκευση")}</button>
+                        <button type="button" onClick={cancelEditReferral} className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 px-3 py-1.5 text-sm">
+                          <X className="w-4 h-4" />  {t("Άκυρο")}</button>
                       </div>
                     </form>
                   ) : (
                     /* Referral Details View */
                     <div>
                       {fetchingResultsFor === referral.id && (
-                        <p className="text-xs text-primary-600 flex items-center gap-1 mb-1.5">
+                        <p className="text-xs text-primary-600 dark:text-primary-400 flex items-center gap-1 mb-1.5">
                           <Loader2 className="w-3 h-3 animate-spin" />
-                          Έλεγχος αποτελεσμάτων (φορέας / κέντρο αναφοράς)…
-                        </p>
+                          {t("Έλεγχος αποτελεσμάτων (φορέας / κέντρο αναφοράς)…")}</p>
                       )}
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${referralStatusColors[referral.status]}`}>
                             {referralStatusLabels[referral.status]}
                           </span>
-                          <span className="text-sm text-gray-600 flex items-center gap-1">
+                          <span className="text-sm text-gray-600 dark:text-gray-300 flex items-center gap-1">
                             <Calendar className="w-3.5 h-3.5" />
-                            {new Date(referral.referralDate).toLocaleDateString('el-GR')}
+                            {new Date(referral.referralDate).toLocaleDateString(dateLocale())}
                           </span>
                           {referral.hospital && (
-                            <span className="text-sm text-gray-600 flex items-center gap-1">
+                            <span className="text-sm text-gray-600 dark:text-gray-300 flex items-center gap-1">
                               <Building2 className="w-3.5 h-3.5" />
                               {referral.hospital}
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-1">
+                        <div className="flex flex-wrap items-center gap-1">
                           {(() => {
                             // Ακύρωση αντληθέντων αποτελεσμάτων (DELETE /api/results/cancel/{id})
                             const isEpres = Boolean(
@@ -3530,44 +3483,40 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                                 disabled={cancellingResultsFor === referral.id}
                                 title={
                                   hasFetched || hasAnyResult
-                                    ? 'Ακύρωση των αποτελεσμάτων στον φορέα και επαναφορά των εξετάσεων'
-                                    : 'Ακύρωση αποτελεσμάτων — δεν υπάρχουν αντληθέντα αποτελέσματα'
+                                    ? t("Ακύρωση των αποτελεσμάτων στον φορέα και επαναφορά των εξετάσεων")
+                                    : t("Ακύρωση αποτελεσμάτων — δεν υπάρχουν αντληθέντα αποτελέσματα")
                                 }
-                                className="flex items-center gap-1 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2 py-1 rounded-lg transition-colors font-medium disabled:opacity-50"
+                                className="flex items-center gap-1 text-xs text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-900/25 px-2 py-1 rounded-lg transition-colors font-medium disabled:opacity-50"
                               >
                                 {cancellingResultsFor === referral.id ? (
                                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                                 ) : (
                                   <RotateCcw className="w-3.5 h-3.5" />
                                 )}
-                                Ακύρωση αποτελεσμάτων
-                              </button>
+                                {t("Ακύρωση αποτελεσμάτων")}</button>
                             );
                           })()}
                           <button
                             onClick={() => handlePrintReferral(referral)}
-                            className="flex items-center gap-1 text-xs text-gray-600 hover:text-gray-800 hover:bg-gray-100 px-2 py-1 rounded-lg transition-colors font-medium"
-                            title="Εκτύπωση παραπεμπτικού"
+                            className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 px-2 py-1 rounded-lg transition-colors font-medium"
+                            title={t("Εκτύπωση παραπεμπτικού")}
                             data-testid="print-referral"
                           >
-                            <Printer className="w-3.5 h-3.5" /> Εκτύπωση
-                          </button>
+                            <Printer className="w-3.5 h-3.5" />  {t("Εκτύπωση")}</button>
                           <button
                             onClick={() => startEditReferral(referral)}
-                            className="flex items-center gap-1 text-xs text-primary-600 hover:text-primary-700 hover:bg-primary-50 px-2 py-1 rounded-lg transition-colors font-medium"
+                            className="flex items-center gap-1 text-xs text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-900/30 px-2 py-1 rounded-lg transition-colors font-medium"
                           >
-                            <Pencil className="w-3.5 h-3.5" /> Επεξεργασία
-                          </button>
+                            <Pencil className="w-3.5 h-3.5" />  {t("Επεξεργασία")}</button>
                           {centers.length > 0 && refExams.length > 0 && (
                             <button
                               onClick={() => openCenterPanel(referral)}
-                              className="flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 px-2 py-1 rounded-lg transition-colors font-medium"
-                              title="Αποστολή εξετάσεων σε κέντρο αναφοράς"
+                              className="flex items-center gap-1 text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/25 px-2 py-1 rounded-lg transition-colors font-medium"
+                              title={t("Αποστολή εξετάσεων σε κέντρο αναφοράς")}
                             >
                               <Send className="w-3.5 h-3.5" />
-                              Αποστολή σε Κέντρο
-                              {Array.isArray(referral.referenceOrders) && referral.referenceOrders.length > 0 && (
-                                <span className="ml-1 text-[10px] bg-indigo-100 text-indigo-700 px-1 rounded">
+                              {t("Αποστολή σε Κέντρο")}{Array.isArray(referral.referenceOrders) && referral.referenceOrders.length > 0 && (
+                                <span className="ml-1 text-[10px] bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 px-1 rounded">
                                   {referral.referenceOrders.length}
                                 </span>
                               )}
@@ -3601,13 +3550,13 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                                 disabled={submittingResultsId === referral.id}
                                 title={
                                   blocked
-                                    ? 'Έχει ήδη γίνει καταχώρηση στον φορέα — απαιτείται ακύρωση αποτελεσμάτων πρώτα'
-                                    : `Αποστολή ${submittable.length} ολοκληρωμένων εξετάσεων στον φορέα`
+                                    ? t("Έχει ήδη γίνει καταχώρηση στον φορέα — απαιτείται ακύρωση αποτελεσμάτων πρώτα")
+                                    : `${t("Αποστολή")} ${submittable.length} ${t("ολοκληρωμένων εξετάσεων στον φορέα")}`
                                 }
                                 className={`flex items-center gap-1 text-xs px-2 py-1 rounded-lg transition-colors font-medium disabled:opacity-50 ${
                                   blocked
-                                    ? 'text-gray-400 hover:text-gray-500 hover:bg-gray-50'
-                                    : 'text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50'
+                                    ? 'text-gray-400 hover:text-gray-500 dark:hover:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700/50'
+                                    : 'text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/25'
                                 }`}
                               >
                                 {submittingResultsId === referral.id ? (
@@ -3615,7 +3564,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                                 ) : (
                                   <Send className="w-3.5 h-3.5" />
                                 )}
-                                {blocked ? 'Ήδη καταχωρημένα' : 'Αποστολή στον φορέα'}
+                                {blocked ? t("Ήδη καταχωρημένα") : t("Αποστολή στον φορέα")}
                               </button>
                             );
                           })()}
@@ -3637,24 +3586,23 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                                   disabled={hasResults || cancelingExecution}
                                   title={
                                     hasResults
-                                      ? 'Δεν είναι δυνατή η ακύρωση: έχουν καταχωρηθεί αποτελέσματα'
+                                      ? t("Δεν είναι δυνατή η ακύρωση: έχουν καταχωρηθεί αποτελέσματα")
                                       : isFull
-                                      ? 'Ακύρωση ολικής εκτέλεσης'
-                                      : 'Ακύρωση μερικής εκτέλεσης'
+                                      ? t("Ακύρωση ολικής εκτέλεσης")
+                                      : t("Ακύρωση μερικής εκτέλεσης")
                                   }
-                                  className="flex items-center gap-1 text-xs text-amber-600 hover:text-amber-700 hover:bg-amber-50 px-2 py-1 rounded-lg transition-colors font-medium disabled:text-gray-300 disabled:hover:bg-transparent disabled:cursor-not-allowed"
+                                  className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-900/25 px-2 py-1 rounded-lg transition-colors font-medium disabled:text-gray-300 dark:disabled:text-gray-500 disabled:hover:bg-transparent disabled:cursor-not-allowed"
                                 >
                                   <RotateCcw className="w-3.5 h-3.5" />
-                                  {isFull ? 'Ακύρωση εκτέλεσης' : 'Ακύρωση μερικής'}
+                                  {isFull ? t("Ακύρωση εκτέλεσης") : t("Ακύρωση μερικής")}
                                 </button>
                               );
                             })()}
                           <button
                             onClick={() => { requestDeleteReferral(referral); setModalReferralId(null); }}
-                            className="flex items-center gap-1 text-xs text-red-500 hover:text-red-600 hover:bg-red-50 px-2 py-1 rounded-lg transition-colors font-medium"
+                            className="flex items-center gap-1 text-xs text-red-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/25 px-2 py-1 rounded-lg transition-colors font-medium"
                           >
-                            <Trash2 className="w-3.5 h-3.5" /> Διαγραφή
-                          </button>
+                            <Trash2 className="w-3.5 h-3.5" />  {t("Διαγραφή")}</button>
                         </div>
                       </div>
                       {referral.notes && (
@@ -3665,32 +3613,32 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                 </div>
 
                 {/* Divider */}
-                <div className="border-t border-gray-200" />
+                <div className="border-t border-gray-200 dark:border-gray-700" />
 
                 {/* ── Επισυναπτόμενα (PDF) ── */}
                 <div
-                  className="p-3 rounded-lg border border-gray-200 bg-gray-50 space-y-2"
+                  className="p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 space-y-2"
                   data-testid="referral-attachments"
                 >
                   <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <h4 className="text-sm font-semibold text-gray-900 flex items-center gap-2">
-                      <Paperclip className="w-4 h-4 text-gray-500" />
-                      Επισυναπτόμενα (PDF) ({refAttachments.length})
+                    <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
+                      <Paperclip className="w-4 h-4 text-gray-500 dark:text-gray-400" />
+                      {t("Επισυναπτόμενα (PDF) (")}{refAttachments.length})
                     </h4>
                     <label
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
                         uploadingAttachment
-                          ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                          ? 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400 cursor-not-allowed'
                           : 'bg-primary-600 text-white hover:bg-primary-700 cursor-pointer'
                       }`}
-                      title="Επισύναψη PDF στο παραπεμπτικό"
+                      title={t("Επισύναψη PDF στο παραπεμπτικό")}
                     >
                       {uploadingAttachment ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       ) : (
                         <Upload className="w-3.5 h-3.5" />
                       )}
-                      {uploadingAttachment ? 'Ανέβασμα…' : 'Ανέβασμα PDF'}
+                      {uploadingAttachment ? t("Ανέβασμα…") : t("Ανέβασμα PDF")}
                       <input
                         type="file"
                         accept="application/pdf,.pdf"
@@ -3707,21 +3655,19 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                   </div>
 
                   {attachmentError && (
-                    <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded p-2 flex items-center gap-1.5">
+                    <p className="text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800 rounded p-2 flex items-center gap-1.5">
                       <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {attachmentError}
                     </p>
                   )}
 
                   {attachmentsLoading ? (
-                    <p className="text-xs text-gray-500 flex items-center gap-1">
-                      <Loader2 className="w-3 h-3 animate-spin" /> Φόρτωση επισυναπτόμενων…
-                    </p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
+                      <Loader2 className="w-3 h-3 animate-spin" />  {t("Φόρτωση επισυναπτόμενων…")}</p>
                   ) : refAttachments.length === 0 ? (
                     <p className="text-xs text-gray-400">
-                      Δεν υπάρχουν επισυναπτόμενα. Ανεβάστε ένα PDF για προβολή και εκτύπωση.
-                    </p>
+                      {t("Δεν υπάρχουν επισυναπτόμενα. Ανεβάστε ένα PDF για προβολή και εκτύπωση.")}</p>
                   ) : (
-                    <ul className="divide-y divide-gray-200 bg-white rounded-lg border border-gray-200">
+                    <ul className="divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
                       {refAttachments.map(att => (
                         <li
                           key={att.id}
@@ -3731,12 +3677,12 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                           <div className="flex items-center gap-2 min-w-0">
                             <FileText className="w-4 h-4 text-red-500 shrink-0" />
                             <div className="min-w-0">
-                              <p className="text-xs font-medium text-gray-800 truncate">
+                              <p className="text-xs font-medium text-gray-800 dark:text-gray-200 truncate">
                                 {att.fileName}
                               </p>
                               <p className="text-[11px] text-gray-400">
                                 {formatBytes(att.sizeBytes)} ·{' '}
-                                {new Date(att.createdAt).toLocaleString('el-GR')}
+                                {new Date(att.createdAt).toLocaleString(dateLocale())}
                               </p>
                             </div>
                           </div>
@@ -3744,26 +3690,24 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                             <button
                               type="button"
                               onClick={() => handleViewAttachment(referral, att)}
-                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-primary-700 bg-primary-50 hover:bg-primary-100 rounded transition-colors"
-                              title="Προβολή PDF"
+                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-primary-700 dark:text-primary-300 bg-primary-50 dark:bg-primary-900/30 hover:bg-primary-100 dark:hover:bg-primary-900/50 rounded transition-colors"
+                              title={t("Προβολή PDF")}
                               data-testid={`attachment-view-${att.id}`}
                             >
-                              <Eye className="w-3.5 h-3.5" /> Προβολή
-                            </button>
+                              <Eye className="w-3.5 h-3.5" />  {t("Προβολή")}</button>
                             <button
                               type="button"
                               onClick={() => handlePrintAttachment(referral, att)}
-                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-white bg-gray-700 hover:bg-gray-800 rounded transition-colors"
-                              title="Εκτύπωση PDF"
+                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-white bg-gray-700 dark:bg-gray-600 hover:bg-gray-800 dark:hover:bg-gray-700 rounded transition-colors"
+                              title={t("Εκτύπωση PDF")}
                               data-testid={`attachment-print-${att.id}`}
                             >
-                              <Printer className="w-3.5 h-3.5" /> Εκτύπωση
-                            </button>
+                              <Printer className="w-3.5 h-3.5" />  {t("Εκτύπωση")}</button>
                             <button
                               type="button"
                               onClick={() => handleDeleteAttachment(referral, att)}
-                              className="p-1 text-red-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
-                              title="Διαγραφή επισυναπτόμενου"
+                              className="p-1 text-red-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/25 rounded transition-colors"
+                              title={t("Διαγραφή επισυναπτόμενου")}
                               data-testid={`attachment-delete-${att.id}`}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -3777,21 +3721,20 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
 
                 {/* ── Αποστολή σε Κέντρο Αναφοράς ── */}
                 {centerPanelFor === referral.id && (
-                  <div className="p-4 bg-indigo-50 border border-indigo-200 rounded-lg space-y-3">
+                  <div className="p-4 bg-indigo-50 dark:bg-indigo-900/25 border border-indigo-200 dark:border-indigo-800 rounded-lg space-y-3">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-sm font-semibold text-indigo-900 flex items-center gap-2">
-                        <Send className="w-4 h-4" /> Αποστολή σε Κέντρο Αναφοράς
-                      </h4>
+                      <h4 className="text-sm font-semibold text-indigo-900 dark:text-indigo-100 flex items-center gap-2">
+                        <Send className="w-4 h-4" />  {t("Αποστολή σε Κέντρο Αναφοράς")}</h4>
                       <button
                         onClick={() => setCenterPanelFor(null)}
-                        className="text-indigo-400 hover:text-indigo-700"
+                        className="text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300"
                       >
                         <X className="w-4 h-4" />
                       </button>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-indigo-900 mb-1">Κέντρο</label>
+                      <label className="block text-xs font-medium text-indigo-900 dark:text-indigo-100 mb-1">{t("Κέντρο")}</label>
                       <select
                         value={centerId}
                         onChange={e => setCenterId(e.target.value)}
@@ -3805,10 +3748,10 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                     </div>
 
                     <div>
-                      <p className="text-xs font-medium text-indigo-900 mb-1">
-                        Εξετάσεις προς αποστολή ({centerSelected.size}/{refExams.length})
+                      <p className="text-xs font-medium text-indigo-900 dark:text-indigo-100 mb-1">
+                        {t("Εξετάσεις προς αποστολή (")}{centerSelected.size}/{refExams.length})
                       </p>
-                      <div className="max-h-40 overflow-y-auto bg-white rounded-lg border border-indigo-200 divide-y divide-gray-100">
+                      <div className="max-h-40 overflow-y-auto bg-white dark:bg-gray-800 rounded-lg border border-indigo-200 dark:border-indigo-800 divide-y divide-gray-100 dark:divide-gray-700">
                         {refExams.map(exam => {
                           const isSent = String(exam.status) === 'sent';
                           const isCompleted = String(exam.status) === 'completed';
@@ -3818,8 +3761,8 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                             key={exam.id}
                             className={`flex items-center gap-2 px-3 py-2 text-xs ${
                               isLocked
-                                ? 'cursor-not-allowed opacity-60 bg-gray-50'
-                                : 'cursor-pointer hover:bg-indigo-50'
+                                ? 'cursor-not-allowed opacity-60 bg-gray-50 dark:bg-gray-900'
+                                : 'cursor-pointer hover:bg-indigo-50 dark:hover:bg-indigo-900/25'
                             }`}
                           >
                             <input
@@ -3833,22 +3776,22 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                                 setCenterSelected(next);
                                 runCenterPreview(referral.id, next);
                               }}
-                              className="rounded border-gray-300"
+                              className="rounded border-gray-300 dark:border-gray-600"
                             />
-                            <span className="flex-1 truncate text-gray-800">{exam.name}</span>
+                            <span className="flex-1 truncate text-gray-800 dark:text-gray-200">{exam.name}</span>
                             {isSent ? (
-                              <span className="text-[10px] text-indigo-600 font-medium">Απεσταλμένη</span>
+                              <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-medium">{t("Απεσταλμένη")}</span>
                             ) : isCompleted ? (
-                              <span className="text-[10px] text-green-700 font-medium">Ολοκληρωμένη</span>
+                              <span className="text-[10px] text-green-700 dark:text-green-300 font-medium">{t("Ολοκληρωμένη")}</span>
                             ) : (() => {
                               const displayLoinc =
                                 exam.loincCode ||
                                 (exam as any).sentToCenter?.loincCode ||
                                 (exam.parameters || []).find(p => p.loincNum)?.loincNum;
                               return displayLoinc ? (
-                                <span className="font-mono text-[10px] text-gray-500">{displayLoinc}</span>
+                                <span className="font-mono text-[10px] text-gray-500 dark:text-gray-400">{displayLoinc}</span>
                               ) : (
-                                <span className="text-[10px] text-amber-600">χωρίς LOINC</span>
+                                <span className="text-[10px] text-amber-600 dark:text-amber-400">{t("χωρίς LOINC")}</span>
                               );
                             })()}
                           </label>
@@ -3858,24 +3801,21 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                     </div>
 
                     {centerLoading && (
-                      <p className="text-xs text-indigo-700 flex items-center gap-1">
-                        <Loader2 className="w-3 h-3 animate-spin" /> Αντιστοίχιση κωδικών sLis…
-                      </p>
+                      <p className="text-xs text-indigo-700 dark:text-indigo-300 flex items-center gap-1">
+                        <Loader2 className="w-3 h-3 animate-spin" />  {t("Αντιστοίχιση κωδικών sLis…")}</p>
                     )}
 
                     {centerPreview && (
                       <div className="text-xs space-y-1">
                         {centerPreview.ambiguous.length > 0 && (
-                          <div className="p-2 bg-amber-50 border border-amber-300 rounded space-y-2">
-                            <p className="font-semibold text-amber-900">
-                              ⚠️ {centerPreview.ambiguous.length} εξέταση(εις) αντιστοιχίζονται σε
-                              περισσότερες από μία εξετάσεις του κέντρου — επιλέξτε:
-                            </p>
+                          <div className="p-2 bg-amber-50 dark:bg-amber-900/25 border border-amber-300 dark:border-amber-700 rounded space-y-2">
+                            <p className="font-semibold text-amber-900 dark:text-amber-100">
+                              ⚠️ {centerPreview.ambiguous.length}  {t("εξέταση(εις) αντιστοιχίζονται σε περισσότερες από μία εξετάσεις του κέντρου — επιλέξτε:")}</p>
                             {centerPreview.ambiguous.map(amb => (
                               <div key={amb.examId} className="space-y-1">
-                                <p className="text-amber-900 truncate">
+                                <p className="text-amber-900 dark:text-amber-100 truncate">
                                   {amb.name}{' '}
-                                  <span className="font-mono text-[10px] text-amber-700">
+                                  <span className="font-mono text-[10px] text-amber-700 dark:text-amber-300">
                                     ({amb.loincCode})
                                   </span>
                                 </p>
@@ -3890,7 +3830,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                                   className="input-field text-xs py-1"
                                   data-testid={`center-choice-${amb.examId}`}
                                 >
-                                  <option value="">— Επιλέξτε εξέταση κέντρου —</option>
+                                  <option value="">{t("— Επιλέξτε εξέταση κέντρου —")}</option>
                                   {amb.options.map(o => (
                                     <option key={o.code} value={o.code}>
                                       {o.name} ({o.code})
@@ -3902,19 +3842,16 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                           </div>
                         )}
 
-                        <p className="text-green-800">
-                          <strong>{centerPreview.tests.length}</strong> εξετάσεις αντιστοιχίστηκαν
-                          σε κωδικούς sLis:
-                        </p>
-                        <p className="font-mono text-[11px] text-gray-700 break-all">
+                        <p className="text-green-800 dark:text-green-200">
+                          <strong>{centerPreview.tests.length}</strong>  {t("εξετάσεις αντιστοιχίστηκαν σε κωδικούς sLis:")}</p>
+                        <p className="font-mono text-[11px] text-gray-700 dark:text-gray-200 break-all">
                           {centerPreview.tests.map(t => t.code).join(', ') || '—'}
                         </p>
                         {centerPreview.unmapped.length > 0 && (
-                          <div className="p-2 bg-amber-50 border border-amber-200 rounded">
-                            <p className="font-medium text-amber-800">
-                              {centerPreview.unmapped.length} δεν αντιστοιχίστηκαν (θα παραλειφθούν):
-                            </p>
-                            <ul className="list-disc list-inside text-amber-700 mt-0.5">
+                          <div className="p-2 bg-amber-50 dark:bg-amber-900/25 border border-amber-200 dark:border-amber-800 rounded">
+                            <p className="font-medium text-amber-800 dark:text-amber-200">
+                              {centerPreview.unmapped.length}  {t("δεν αντιστοιχίστηκαν (θα παραλειφθούν):")}</p>
+                            <ul className="list-disc list-inside text-amber-700 dark:text-amber-300 mt-0.5">
                               {centerPreview.unmapped.slice(0, 5).map(u => (
                                 <li key={u.examId} className="truncate">{u.name} — {u.reason}</li>
                               ))}
@@ -3925,7 +3862,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                     )}
 
                     {centerError && (
-                      <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded p-2">
+                      <p className="text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800 rounded p-2">
                         {centerError}
                       </p>
                     )}
@@ -3941,7 +3878,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                       }
                       title={
                         centerPreview && centerPreview.ambiguous.length > 0
-                          ? 'Επιλέξτε πρώτα την εξέταση κέντρου για όλες τις διφορούμενες αντιστοιχίσεις'
+                          ? t("Επιλέξτε πρώτα την εξέταση κέντρου για όλες τις διφορούμενες αντιστοιχίσεις")
                           : undefined
                       }
                       className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors"
@@ -3951,12 +3888,11 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                       ) : (
                         <Send className="w-4 h-4" />
                       )}
-                      Αποστολή
-                    </button>
+                      {t("Αποστολή")}</button>
 
                     {Array.isArray(referral.referenceOrders) && referral.referenceOrders.length > 0 && (
-                      <div className="text-xs text-indigo-800 border-t border-indigo-200 pt-2 space-y-1">
-                        <p className="font-medium mb-1">Ήδη απεσταλμένα:</p>
+                      <div className="text-xs text-indigo-800 dark:text-indigo-200 border-t border-indigo-200 dark:border-indigo-800 pt-2 space-y-1">
+                        <p className="font-medium mb-1">{t("Ήδη απεσταλμένα:")}</p>
                         {referral.referenceOrders.map((o, i) => {
                           const orderKey = `${referral.id}:${o.orderNo}`;
                           const centerForOrder = centers.find(c => c.id === o.centerId);
@@ -3970,10 +3906,10 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                               </p>
                               <div className="shrink-0 flex items-center gap-2">
                                 <label
-                                  className="flex items-center gap-1 text-[11px] text-indigo-800"
-                                  title="Πλήθος barcode προς εκτύπωση"
+                                  className="flex items-center gap-1 text-[11px] text-indigo-800 dark:text-indigo-200"
+                                  title={t("Πλήθος barcode προς εκτύπωση")}
                                 >
-                                  <span>Αντίγραφα</span>
+                                  <span>{t("Αντίγραφα")}</span>
                                   <input
                                     type="number"
                                     min={1}
@@ -3986,14 +3922,14 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                                       );
                                       setBarcodeCopies(prev => ({ ...prev, [orderKey]: next }));
                                     }}
-                                    className="w-14 px-1.5 py-1 text-[11px] text-center border border-indigo-200 rounded bg-white"
+                                    className="w-14 px-1.5 py-1 text-[11px] text-center border border-indigo-200 dark:border-indigo-800 rounded bg-white dark:bg-gray-800"
                                     data-testid={`barcode-copies-${i}`}
                                   />
                                 </label>
                                 <button
                                   onClick={() => printReferenceOrderBarcode(referral, o)}
                                   className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded transition-colors"
-                                  title={`Εκτύπωση barcode αριθμού εντολής ${o.orderNo}`}
+                                  title={`${t("Εκτύπωση barcode αριθμού εντολής")} ${o.orderNo}`}
                                   data-testid={`print-barcode-${i}`}
                                 >
                                   <Printer className="w-3 h-3" />
@@ -4003,15 +3939,14 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                                   onClick={() => handleFetchCenterResults(referral, o.centerId)}
                                   disabled={centerSending}
                                   className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 rounded transition-colors"
-                                  title="Άντληση αποτελεσμάτων από το κέντρο"
+                                  title={t("Άντληση αποτελεσμάτων από το κέντρο")}
                                 >
                                   {centerSending ? (
                                     <Loader2 className="w-3 h-3 animate-spin" />
                                   ) : (
                                     <RefreshCw className="w-3 h-3" />
                                   )}
-                                  Αποτελέσματα
-                                </button>
+                                  {t("Αποτελέσματα")}</button>
                               </div>
                             </div>
                           );
@@ -4023,34 +3958,32 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
 
                 {/* ── Exams Section ── */}
                 <div>
-                  <h4 className="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                    <Beaker className="w-4 h-4 text-primary-600" />
-                    Εξετάσεις ({refExams.length})
+                  <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3 flex items-center gap-2">
+                    <Beaker className="w-4 h-4 text-primary-600 dark:text-primary-400" />
+                    {t("Εξετάσεις (")}{refExams.length})
                   </h4>
 
                   {/* Exam create form */}
                   {showExamFormForReferral === referral.id ? (
-                    <div className="mb-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
-                      <h5 className="text-xs font-semibold text-gray-900 mb-2 flex items-center gap-1.5">
-                        <Plus className="w-3.5 h-3.5 text-primary-600" />Νέα Εξέταση
-                      </h5>
+                    <div className="mb-3 p-3 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
+                      <h5 className="text-xs font-semibold text-gray-900 dark:text-gray-100 mb-2 flex items-center gap-1.5">
+                        <Plus className="w-3.5 h-3.5 text-primary-600 dark:text-primary-400" />{t("Νέα Εξέταση")}</h5>
                       <form onSubmit={async (e) => { e.preventDefault(); await handleCreateExam(e); }} className="space-y-2">
                         {examFormError && (
-                          <div className="p-2 bg-red-50 border border-red-200 rounded-lg text-red-700 text-xs flex items-center gap-2">
+                          <div className="p-2 bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-xs flex items-center gap-2">
                             <AlertCircle className="w-3.5 h-3.5" />{examFormError}
                           </div>
                         )}
                         {/* LOINC online search */}
                         <div className="relative">
-                          <label className="block text-xs font-medium text-gray-700 mb-0.5">
-                            🔍 Αναζήτηση στον κατάλογο LOINC
-                            <select
+                          <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-0.5">
+                            {t("🔍 Αναζήτηση στον κατάλογο LOINC")}<select
                               value={loincSource}
                               onChange={(e) => setLoincSource(e.target.value as 'exam-catalog' | 'exam-loinc')}
-                              className="ml-2 text-[10px] border border-gray-300 rounded px-1 py-0.5 bg-white"
+                              className="ml-2 text-[10px] border border-gray-300 dark:border-gray-600 rounded px-1 py-0.5 bg-white dark:bg-gray-800"
                             >
-                              <option value="exam-catalog">📋 Κατάλογος Εξετάσεων (ΗΔΙΚΑ)</option>
-                              <option value="exam-loinc">🔬 Λίστα LOINC (Masterdata)</option>
+                              <option value="exam-catalog">{t("📋 Κατάλογος Εξετάσεων (ΗΔΙΚΑ)")}</option>
+                              <option value="exam-loinc">{t("🔬 Λίστα LOINC (Masterdata)")}</option>
                             </select>
                           </label>
                           <div className="flex items-center gap-1">
@@ -4059,23 +3992,23 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                               value={loincQuery}
                               onChange={(e) => handleLoincSearch(e.target.value, 'create')}
                               onFocus={() => { if (loincResults.length > 0) setLoincDropdownOpen(true); }}
-                              placeholder="Αναζήτηση (ελληνικά ή αγγλικά)..."
+                              placeholder={t("Αναζήτηση (ελληνικά ή αγγλικά)...")}
                               className="input-field text-sm flex-1"
                             />
-                            {loincSearching && <Loader2 className="w-4 h-4 animate-spin text-primary-500 shrink-0" />}
+                            {loincSearching && <Loader2 className="w-4 h-4 animate-spin text-primary-500 dark:text-primary-400 shrink-0" />}
                           </div>
                           {loincDropdownOpen && loincResults.length > 0 && (
-                            <div className="absolute z-30 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-52 overflow-y-auto">
+                            <div className="absolute z-30 mt-1 w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg max-h-52 overflow-y-auto">
                               {loincResults.map((item: any, i: number) => (
                                 <button
                                   key={item.loincNum + '-' + i}
                                   type="button"
                                   onClick={() => selectLoincResult(item)}
-                                  className="w-full text-left px-3 py-2 text-xs hover:bg-primary-50 border-b border-gray-100 last:border-b-0 transition-colors"
+                                  className="w-full text-left px-3 py-2 text-xs hover:bg-primary-50 dark:hover:bg-primary-900/30 border-b border-gray-100 dark:border-gray-700 last:border-b-0 transition-colors"
                                 >
-                                  <div className="font-medium text-gray-900 truncate">{item.greekName || item.longCommonName || item.component}</div>
+                                  <div className="font-medium text-gray-900 dark:text-gray-100 truncate">{item.greekName || item.longCommonName || item.component}</div>
                                   <div className="text-gray-400 mt-0.5 flex gap-2">
-                                    <span className="bg-gray-100 px-1 rounded text-[10px]">{item.loincNum}</span>
+                                    <span className="bg-gray-100 dark:bg-gray-700 px-1 rounded text-[10px]">{item.loincNum}</span>
                                     {item.class && <span>{item.class}</span>}
                                     {item.system && <span>{item.system}</span>}
                                   </div>
@@ -4090,129 +4023,125 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                         </div>
                         {examLoincCode && (
                           <div className="text-[10px] text-gray-400 flex items-center gap-1">
-                            <span className="bg-green-50 text-green-700 px-1.5 py-0.5 rounded font-mono">{examLoincCode}</span>
+                            <span className="bg-green-50 dark:bg-green-900/25 text-green-700 dark:text-green-300 px-1.5 py-0.5 rounded font-mono">{examLoincCode}</span>
                             <span>LOINC</span>
                           </div>
                         )}
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                           <div className="md:col-span-2">
-                            <label className="block text-xs font-medium text-gray-700 mb-0.5">Όνομα Εξέτασης *</label>
-                            <input type="text" value={examName} onChange={(e) => setExamName(e.target.value)} className="input-field text-sm" placeholder="π.χ. Γενική Αίματος, TKE, Σάκχαρο" required />
+                            <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-0.5">{t("Όνομα Εξέτασης *")}</label>
+                            <input type="text" value={examName} onChange={(e) => setExamName(e.target.value)} className="input-field text-sm" placeholder={t("π.χ. Γενική Αίματος, TKE, Σάκχαρο")} required />
                           </div>
                           <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-0.5">Κατάσταση</label>
+                            <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-0.5">{t("Κατάσταση")}</label>
                             <select value={examStatus} onChange={(e) => setExamStatus(e.target.value as Exam['status'])} className="input-field text-sm">
-                              <option value="ordered">📋 Διατάχθηκε</option>
-                              <option value="in_progress">🔄 Σε εξέλιξη</option>
-                              <option value="completed">✅ Ολοκληρώθηκε</option>
-                              <option value="cancelled">❌ Ακυρώθηκε</option>
+                              <option value="ordered">{t("📋 Διατάχθηκε")}</option>
+                              <option value="in_progress">{t("🔄 Σε εξέλιξη")}</option>
+                              <option value="completed">{t("✅ Ολοκληρώθηκε")}</option>
+                              <option value="cancelled">{t("❌ Ακυρώθηκε")}</option>
                             </select>
                           </div>
                           <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-0.5">Κατηγορία</label>
+                            <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-0.5">{t("Κατηγορία")}</label>
                             <select value={examCategory} onChange={(e) => setExamCategory(e.target.value)} className="input-field text-sm">
-                              <option value="">-- Επιλέξτε --</option>
-                              {examCategories.map(c => <option key={c} value={c}>{c}</option>)}
+                              <option value="">{t("-- Επιλέξτε --")}</option>
+                              {examCategories.map(c => <option key={c} value={c}>{t(c)}</option>)}
                             </select>
                           </div>
                           <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-0.5">Ημερομηνία</label>
+                            <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-0.5">{t("Ημερομηνία")}</label>
                             <input type="date" value={examDate} onChange={(e) => setExamDate(e.target.value)} className="input-field text-sm" />
                           </div>
                           {/* Result/Unit/RefRange — hidden when parameters exist */}
                           {examParameters.length === 0 && (
                             <>
                               <div>
-                                <label className="block text-xs font-medium text-gray-700 mb-0.5">Αποτέλεσμα</label>
-                                <input type="text" value={examResult} onChange={(e) => setExamResult(e.target.value)} className="input-field text-sm" placeholder="π.χ. 14.5" />
+                                <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-0.5">{t("Αποτέλεσμα")}</label>
+                                <input type="text" value={examResult} onChange={(e) => setExamResult(e.target.value)} className="input-field text-sm" placeholder={t("π.χ. 14.5")} />
                               </div>
                               <div>
-                                <label className="block text-xs font-medium text-gray-700 mb-0.5">Μονάδα</label>
-                                <input type="text" value={examUnit} onChange={(e) => setExamUnit(e.target.value)} className="input-field text-sm" placeholder="π.χ. mg/dL" />
+                                <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-0.5">{t("Μονάδα")}</label>
+                                <input type="text" value={examUnit} onChange={(e) => setExamUnit(e.target.value)} className="input-field text-sm" placeholder={t("π.χ. mg/dL")} />
                               </div>
                               <div>
-                                <label className="block text-xs font-medium text-gray-700 mb-0.5">Φυσιολογικό Εύρος</label>
-                                <input type="text" value={examRefRange} onChange={(e) => setExamRefRange(e.target.value)} className="input-field text-sm" placeholder="π.χ. 70-110" />
+                                <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-0.5">{t("Φυσιολογικό Εύρος")}</label>
+                                <input type="text" value={examRefRange} onChange={(e) => setExamRefRange(e.target.value)} className="input-field text-sm" placeholder={t("π.χ. 70-110")} />
                               </div>
                             </>
                           )}
                           <div className="md:col-span-3">
-                            <label className="block text-xs font-medium text-gray-700 mb-0.5">Σημειώσεις</label>
-                            <input type="text" value={examNotes} onChange={(e) => setExamNotes(e.target.value)} className="input-field text-sm" placeholder="Παρατηρήσεις..." />
+                            <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-0.5">{t("Σημειώσεις")}</label>
+                            <input type="text" value={examNotes} onChange={(e) => setExamNotes(e.target.value)} className="input-field text-sm" placeholder={t("Παρατηρήσεις...")} />
                           </div>
                         </div>
 
                         {/* Sub-parameters */}
-                        <div className="border-t border-gray-200 pt-2">
+                        <div className="border-t border-gray-200 dark:border-gray-700 pt-2">
                           <div className="flex items-center justify-between mb-1.5">
-                            <span className="text-xs font-medium text-gray-600 flex items-center gap-1">📊 Παράμετροι</span>
-                            <button type="button" onClick={() => setExamParameters(prev => [...prev, { name: '', result: '', unit: '', referenceRange: '' }])} className="text-[11px] text-primary-600 hover:text-primary-700 hover:bg-primary-50 px-2 py-0.5 rounded font-medium transition-colors">
-                              + Προσθήκη
-                            </button>
+                            <span className="text-xs font-medium text-gray-600 dark:text-gray-300 flex items-center gap-1">{t("📊 Παράμετροι")}</span>
+                            <button type="button" onClick={() => setExamParameters(prev => [...prev, { name: '', result: '', unit: '', referenceRange: '' }])} className="text-[11px] text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-900/30 px-2 py-0.5 rounded font-medium transition-colors">
+                              {t("+ Προσθήκη")}</button>
                           </div>
                           {examParameters.map((param, idx) => (
                             <div key={idx} className="flex items-center gap-1.5 mb-1">
-                              <input type="text" value={param.name} onChange={(e) => { const next = [...examParameters]; next[idx] = { ...next[idx], name: e.target.value }; setExamParameters(next); }} placeholder="Όνομα (π.χ. WBC)" className="flex-1 min-w-[70px] text-[11px] px-1.5 py-1 border border-gray-200 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
-                              <input type="text" value={param.result || ''} onChange={(e) => { const next = [...examParameters]; next[idx] = { ...next[idx], result: e.target.value }; setExamParameters(next); }} placeholder="Τιμή" className="w-14 text-[11px] px-1.5 py-1 border border-gray-200 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
-                              <input type="text" value={param.unit || ''} onChange={(e) => { const next = [...examParameters]; next[idx] = { ...next[idx], unit: e.target.value }; setExamParameters(next); }} placeholder="Μονάδα" className="w-12 text-[11px] px-1.5 py-1 border border-gray-200 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
-                              <input type="text" value={param.referenceRange || ''} onChange={(e) => { const next = [...examParameters]; next[idx] = { ...next[idx], referenceRange: e.target.value }; setExamParameters(next); }} placeholder="Εύρος" className="w-16 text-[11px] px-1.5 py-1 border border-gray-200 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
-                              <button type="button" onClick={() => setExamParameters(prev => prev.filter((_, i) => i !== idx))} className="p-1 text-gray-300 hover:text-red-400 transition-colors shrink-0" title="Αφαίρεση παραμέτρου">
+                              <input type="text" value={param.name} onChange={(e) => { const next = [...examParameters]; next[idx] = { ...next[idx], name: e.target.value }; setExamParameters(next); }} placeholder={t("Όνομα (π.χ. WBC)")} className="flex-1 min-w-[70px] text-[11px] px-1.5 py-1 border border-gray-200 dark:border-gray-700 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
+                              <input type="text" value={param.result || ''} onChange={(e) => { const next = [...examParameters]; next[idx] = { ...next[idx], result: e.target.value }; setExamParameters(next); }} placeholder={t("Τιμή")} className="w-14 text-[11px] px-1.5 py-1 border border-gray-200 dark:border-gray-700 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
+                              <input type="text" value={param.unit || ''} onChange={(e) => { const next = [...examParameters]; next[idx] = { ...next[idx], unit: e.target.value }; setExamParameters(next); }} placeholder={t("Μονάδα")} className="w-12 text-[11px] px-1.5 py-1 border border-gray-200 dark:border-gray-700 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
+                              <input type="text" value={param.referenceRange || ''} onChange={(e) => { const next = [...examParameters]; next[idx] = { ...next[idx], referenceRange: e.target.value }; setExamParameters(next); }} placeholder={t("Εύρος")} className="w-16 text-[11px] px-1.5 py-1 border border-gray-200 dark:border-gray-700 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
+                              <button type="button" onClick={() => setExamParameters(prev => prev.filter((_, i) => i !== idx))} className="p-1 text-gray-300 dark:text-gray-500 hover:text-red-400 transition-colors shrink-0" title={t("Αφαίρεση παραμέτρου")}>
                                 <X className="w-3 h-3" />
                               </button>
                             </div>
                           ))}
                           {examParameters.length === 0 && (
-                            <p className="text-[11px] text-gray-400 italic">Προσθέστε παραμέτρους για εξετάσεις με πολλαπλές μετρήσεις (π.χ. Γενική Αίματος)</p>
+                            <p className="text-[11px] text-gray-400 italic">{t("Προσθέστε παραμέτρους για εξετάσεις με πολλαπλές μετρήσεις (π.χ. Γενική Αίματος)")}</p>
                           )}
                         </div>
                         <div className="flex items-center gap-2">
                           <button type="submit" disabled={creatingExam} className="flex items-center gap-1.5 bg-primary-600 text-white px-3 py-1.5 rounded-lg hover:bg-primary-700 transition-colors text-xs disabled:opacity-50">
                             {creatingExam ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
-                            {creatingExam ? 'Δημιουργία...' : 'Προσθήκη'}
+                            {creatingExam ? t("Δημιουργία...") : t("Προσθήκη")}
                           </button>
-                          <button type="button" onClick={() => { setShowExamFormForReferral(null); resetExamForm(); }} className="text-gray-500 hover:text-gray-700 text-xs">Άκυρο</button>
+                          <button type="button" onClick={() => { setShowExamFormForReferral(null); resetExamForm(); }} className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 text-xs">{t("Άκυρο")}</button>
                         </div>
                       </form>
                     </div>
                   ) : (
                     <button
                       onClick={() => openExamForm(referral.id)}
-                      className="flex items-center gap-1.5 text-xs text-primary-600 hover:text-primary-700 hover:bg-primary-50 px-2.5 py-1.5 rounded-lg transition-colors font-medium mb-3"
+                      className="flex items-center gap-1.5 text-xs text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-900/30 px-2.5 py-1.5 rounded-lg transition-colors font-medium mb-3"
                     >
                       <Plus className="w-3 h-3" />
-                      Προσθήκη εξέτασης
-                    </button>
+                      {t("Προσθήκη εξέτασης")}</button>
                   )}
 
                   {/* Exams list */}
                   {refExams.length === 0 && showExamFormForReferral !== referral.id ? (
                     <div className="py-6 text-center text-gray-400 text-xs">
-                      <Beaker className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-                      Δεν υπάρχουν εξετάσεις για αυτό το παραπεμπτικό
-                    </div>
+                      <Beaker className="w-8 h-8 mx-auto mb-2 text-gray-300 dark:text-gray-500" />
+                      {t("Δεν υπάρχουν εξετάσεις για αυτό το παραπεμπτικό")}</div>
                   ) : (
                     <div className="space-y-2">
                       {refExams.map(exam => (
-                        <div key={exam.id} className="p-3 bg-gray-50 rounded-lg border border-gray-100">
+                        <div key={exam.id} className="p-3 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-100 dark:border-gray-700">
                           {editingExamId === exam.id ? (
                             /* Exam Edit Mode */
                             <form onSubmit={async (e) => { e.preventDefault(); await handleUpdateExam(e); }} className="space-y-2">
                               {examFormError && (
-                                <div className="p-2 bg-red-50 border border-red-200 rounded-lg text-red-700 text-xs flex items-center gap-2">
+                                <div className="p-2 bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-xs flex items-center gap-2">
                                   <AlertCircle className="w-3.5 h-3.5" />{examFormError}
                                 </div>
                               )}
                               {/* LOINC online search (edit) */}
                               <div className="relative">
-                                <label className="block text-xs font-medium text-gray-700 mb-0.5">
-                                  🔍 Αναζήτηση στον κατάλογο LOINC
-                                  <select
+                                <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-0.5">
+                                  {t("🔍 Αναζήτηση στον κατάλογο LOINC")}<select
                                     value={loincSource}
                                     onChange={(e) => setLoincSource(e.target.value as 'exam-catalog' | 'exam-loinc')}
-                                    className="ml-2 text-[10px] border border-gray-300 rounded px-1 py-0.5 bg-white"
+                                    className="ml-2 text-[10px] border border-gray-300 dark:border-gray-600 rounded px-1 py-0.5 bg-white dark:bg-gray-800"
                                   >
-                                    <option value="exam-catalog">📋 Κατάλογος Εξετάσεων (ΗΔΙΚΑ)</option>
-                                    <option value="exam-loinc">🔬 Λίστα LOINC (Masterdata)</option>
+                                    <option value="exam-catalog">{t("📋 Κατάλογος Εξετάσεων (ΗΔΙΚΑ)")}</option>
+                                    <option value="exam-loinc">{t("🔬 Λίστα LOINC (Masterdata)")}</option>
                                   </select>
                                 </label>
                                 <div className="flex items-center gap-1">
@@ -4221,23 +4150,23 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                                     value={loincQuery}
                                     onChange={(e) => handleLoincSearch(e.target.value, 'edit')}
                                     onFocus={() => { if (loincResults.length > 0) setLoincDropdownOpen(true); }}
-                                    placeholder="Αναζήτηση (ελληνικά ή αγγλικά)..."
+                                    placeholder={t("Αναζήτηση (ελληνικά ή αγγλικά)...")}
                                     className="input-field text-sm flex-1"
                                   />
-                                  {loincSearching && <Loader2 className="w-4 h-4 animate-spin text-primary-500 shrink-0" />}
+                                  {loincSearching && <Loader2 className="w-4 h-4 animate-spin text-primary-500 dark:text-primary-400 shrink-0" />}
                                 </div>
                                 {loincDropdownOpen && loincResults.length > 0 && (
-                                  <div className="absolute z-30 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-52 overflow-y-auto">
+                                  <div className="absolute z-30 mt-1 w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg max-h-52 overflow-y-auto">
                                     {loincResults.map((item: any, i: number) => (
                                       <button
                                         key={item.loincNum + '-' + i}
                                         type="button"
                                         onClick={() => selectLoincResult(item)}
-                                        className="w-full text-left px-3 py-2 text-xs hover:bg-primary-50 border-b border-gray-100 last:border-b-0 transition-colors"
+                                        className="w-full text-left px-3 py-2 text-xs hover:bg-primary-50 dark:hover:bg-primary-900/30 border-b border-gray-100 dark:border-gray-700 last:border-b-0 transition-colors"
                                       >
-                                        <div className="font-medium text-gray-900 truncate">{item.greekName || item.longCommonName || item.component}</div>
+                                        <div className="font-medium text-gray-900 dark:text-gray-100 truncate">{item.greekName || item.longCommonName || item.component}</div>
                                         <div className="text-gray-400 mt-0.5 flex gap-2">
-                                          <span className="bg-gray-100 px-1 rounded text-[10px]">{item.loincNum}</span>
+                                          <span className="bg-gray-100 dark:bg-gray-700 px-1 rounded text-[10px]">{item.loincNum}</span>
                                           {item.class && <span>{item.class}</span>}
                                           {item.system && <span>{item.system}</span>}
                                         </div>
@@ -4251,73 +4180,72 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                               </div>
                               {editExamLoincCode && (
                                 <div className="text-[10px] text-gray-400 flex items-center gap-1">
-                                  <span className="bg-green-50 text-green-700 px-1.5 py-0.5 rounded font-mono">{editExamLoincCode}</span>
+                                  <span className="bg-green-50 dark:bg-green-900/25 text-green-700 dark:text-green-300 px-1.5 py-0.5 rounded font-mono">{editExamLoincCode}</span>
                                   <span>LOINC</span>
                                 </div>
                               )}
                               <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                                 <div className="md:col-span-2">
-                                  <label className="block text-xs font-medium text-gray-700 mb-0.5">Όνομα *</label>
+                                  <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-0.5">{t("Όνομα *")}</label>
                                   <input type="text" value={editExamName} onChange={(e) => setEditExamName(e.target.value)} className="input-field text-sm" required />
                                 </div>
                                 <div>
-                                  <label className="block text-xs font-medium text-gray-700 mb-0.5">Κατάσταση</label>
+                                  <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-0.5">{t("Κατάσταση")}</label>
                                   <select value={editExamStatus} onChange={(e) => setEditExamStatus(e.target.value as Exam['status'])} className="input-field text-sm">
-                                    <option value="ordered">📋 Διατάχθηκε</option>
-                                    <option value="in_progress">🔄 Σε εξέλιξη</option>
-                                    <option value="completed">✅ Ολοκληρώθηκε</option>
-                                    <option value="cancelled">❌ Ακυρώθηκε</option>
+                                    <option value="ordered">{t("📋 Διατάχθηκε")}</option>
+                                    <option value="in_progress">{t("🔄 Σε εξέλιξη")}</option>
+                                    <option value="completed">{t("✅ Ολοκληρώθηκε")}</option>
+                                    <option value="cancelled">{t("❌ Ακυρώθηκε")}</option>
                                   </select>
                                 </div>
                                 <div>
-                                  <label className="block text-xs font-medium text-gray-700 mb-0.5">Κατηγορία</label>
+                                  <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-0.5">{t("Κατηγορία")}</label>
                                   <select value={editExamCategory} onChange={(e) => setEditExamCategory(e.target.value)} className="input-field text-sm">
-                                    <option value="">-- Επιλέξτε --</option>
-                                    {examCategories.map(c => <option key={c} value={c}>{c}</option>)}
+                                    <option value="">{t("-- Επιλέξτε --")}</option>
+                                    {examCategories.map(c => <option key={c} value={c}>{t(c)}</option>)}
                                   </select>
                                 </div>
                                 <div>
-                                  <label className="block text-xs font-medium text-gray-700 mb-0.5">Ημερομηνία</label>
+                                  <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-0.5">{t("Ημερομηνία")}</label>
                                   <input type="date" value={editExamDate} onChange={(e) => setEditExamDate(e.target.value)} className="input-field text-sm" />
                                 </div>
                                 {/* Result/Unit/RefRange — hidden when parameters exist */}
                                 {editExamParameters.length === 0 && (
                                   <>
                                     <div>
-                                      <label className="block text-xs font-medium text-gray-700 mb-0.5">Αποτέλεσμα</label>
+                                      <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-0.5">{t("Αποτέλεσμα")}</label>
                                       <input type="text" value={editExamResult} onChange={(e) => setEditExamResult(e.target.value)} className="input-field text-sm" />
                                     </div>
                                     <div>
-                                      <label className="block text-xs font-medium text-gray-700 mb-0.5">Μονάδα</label>
+                                      <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-0.5">{t("Μονάδα")}</label>
                                       <input type="text" value={editExamUnit} onChange={(e) => setEditExamUnit(e.target.value)} className="input-field text-sm" />
                                     </div>
                                     <div>
-                                      <label className="block text-xs font-medium text-gray-700 mb-0.5">Εύρος</label>
+                                      <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-0.5">{t("Εύρος")}</label>
                                       <input type="text" value={editExamRefRange} onChange={(e) => setEditExamRefRange(e.target.value)} className="input-field text-sm" />
                                     </div>
                                   </>
                                 )}
                                 <div className="md:col-span-3">
-                                  <label className="block text-xs font-medium text-gray-700 mb-0.5">Σημειώσεις</label>
+                                  <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-0.5">{t("Σημειώσεις")}</label>
                                   <input type="text" value={editExamNotes} onChange={(e) => setEditExamNotes(e.target.value)} className="input-field text-sm" />
                                 </div>
                               </div>
 
                               {/* Edit sub-parameters */}
-                              <div className="border-t border-gray-200 pt-2">
+                              <div className="border-t border-gray-200 dark:border-gray-700 pt-2">
                                 <div className="flex items-center justify-between mb-1.5">
-                                  <span className="text-xs font-medium text-gray-600 flex items-center gap-1">📊 Παράμετροι</span>
-                                  <button type="button" onClick={() => setEditExamParameters(prev => [...prev, { name: '', result: '', unit: '', referenceRange: '' }])} className="text-[11px] text-primary-600 hover:text-primary-700 hover:bg-primary-50 px-2 py-0.5 rounded font-medium transition-colors">
-                                    + Προσθήκη
-                                  </button>
+                                  <span className="text-xs font-medium text-gray-600 dark:text-gray-300 flex items-center gap-1">{t("📊 Παράμετροι")}</span>
+                                  <button type="button" onClick={() => setEditExamParameters(prev => [...prev, { name: '', result: '', unit: '', referenceRange: '' }])} className="text-[11px] text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-900/30 px-2 py-0.5 rounded font-medium transition-colors">
+                                    {t("+ Προσθήκη")}</button>
                                 </div>
                                 {editExamParameters.map((param, idx) => (
                                   <div key={idx} className="flex items-center gap-1.5 mb-1">
-                                    <input type="text" value={param.name} onChange={(e) => { const next = [...editExamParameters]; next[idx] = { ...next[idx], name: e.target.value }; setEditExamParameters(next); }} placeholder="Όνομα (π.χ. WBC)" className="flex-1 min-w-[70px] text-[11px] px-1.5 py-1 border border-gray-200 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
-                                    <input type="text" value={param.result || ''} onChange={(e) => { const next = [...editExamParameters]; next[idx] = { ...next[idx], result: e.target.value }; setEditExamParameters(next); }} placeholder="Τιμή" className="w-14 text-[11px] px-1.5 py-1 border border-gray-200 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
-                                    <input type="text" value={param.unit || ''} onChange={(e) => { const next = [...editExamParameters]; next[idx] = { ...next[idx], unit: e.target.value }; setEditExamParameters(next); }} placeholder="Μονάδα" className="w-12 text-[11px] px-1.5 py-1 border border-gray-200 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
-                                    <input type="text" value={param.referenceRange || ''} onChange={(e) => { const next = [...editExamParameters]; next[idx] = { ...next[idx], referenceRange: e.target.value }; setEditExamParameters(next); }} placeholder="Εύρος" className="w-16 text-[11px] px-1.5 py-1 border border-gray-200 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
-                                    <button type="button" onClick={() => setEditExamParameters(prev => prev.filter((_, i) => i !== idx))} className="p-1 text-gray-300 hover:text-red-400 transition-colors shrink-0" title="Αφαίρεση παραμέτρου">
+                                    <input type="text" value={param.name} onChange={(e) => { const next = [...editExamParameters]; next[idx] = { ...next[idx], name: e.target.value }; setEditExamParameters(next); }} placeholder={t("Όνομα (π.χ. WBC)")} className="flex-1 min-w-[70px] text-[11px] px-1.5 py-1 border border-gray-200 dark:border-gray-700 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
+                                    <input type="text" value={param.result || ''} onChange={(e) => { const next = [...editExamParameters]; next[idx] = { ...next[idx], result: e.target.value }; setEditExamParameters(next); }} placeholder={t("Τιμή")} className="w-14 text-[11px] px-1.5 py-1 border border-gray-200 dark:border-gray-700 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
+                                    <input type="text" value={param.unit || ''} onChange={(e) => { const next = [...editExamParameters]; next[idx] = { ...next[idx], unit: e.target.value }; setEditExamParameters(next); }} placeholder={t("Μονάδα")} className="w-12 text-[11px] px-1.5 py-1 border border-gray-200 dark:border-gray-700 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
+                                    <input type="text" value={param.referenceRange || ''} onChange={(e) => { const next = [...editExamParameters]; next[idx] = { ...next[idx], referenceRange: e.target.value }; setEditExamParameters(next); }} placeholder={t("Εύρος")} className="w-16 text-[11px] px-1.5 py-1 border border-gray-200 dark:border-gray-700 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
+                                    <button type="button" onClick={() => setEditExamParameters(prev => prev.filter((_, i) => i !== idx))} className="p-1 text-gray-300 dark:text-gray-500 hover:text-red-400 transition-colors shrink-0" title={t("Αφαίρεση παραμέτρου")}>
                                       <X className="w-3 h-3" />
                                     </button>
                                   </div>
@@ -4327,11 +4255,9 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                               <div className="flex items-center gap-2">
                                 <button type="submit" disabled={savingExam} className="flex items-center gap-1.5 bg-primary-600 text-white px-2.5 py-1 rounded-lg hover:bg-primary-700 transition-colors text-xs disabled:opacity-50">
                                   {savingExam ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                                  Αποθήκευση
-                                </button>
-                                <button type="button" onClick={cancelEditExam} className="flex items-center gap-1.5 text-gray-500 hover:text-gray-700 text-xs">
-                                  <X className="w-3.5 h-3.5" /> Άκυρο
-                                </button>
+                                  {t("Αποθήκευση")}</button>
+                                <button type="button" onClick={cancelEditExam} className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 text-xs">
+                                  <X className="w-3.5 h-3.5" />  {t("Άκυρο")}</button>
                               </div>
                             </form>
                           ) : (
@@ -4339,12 +4265,12 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                             <div>
                               <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2 min-w-0 flex-1">
-                                  <div className="w-6 h-6 rounded bg-primary-100 flex items-center justify-center shrink-0">
-                                    <Beaker className="w-3.5 h-3.5 text-primary-600" />
+                                  <div className="w-6 h-6 rounded bg-primary-100 dark:bg-primary-900/50 flex items-center justify-center shrink-0">
+                                    <Beaker className="w-3.5 h-3.5 text-primary-600 dark:text-primary-400" />
                                   </div>
                                   <div className="min-w-0 flex-1">
                                     <div className="flex items-center gap-1.5 flex-wrap">
-                                      <p className="text-xs font-medium text-gray-800 truncate">{exam.name}</p>
+                                      <p className="text-xs font-medium text-gray-800 dark:text-gray-200 truncate">{exam.name}</p>
                                       <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${examStatusColors[exam.status]}`}>
                                         {examStatusLabels[exam.status]}
                                       </span>
@@ -4360,36 +4286,36 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                                           <div>
                                             <div className="flex items-center gap-1.5 flex-wrap mt-1">
                                               {exam.category && <span className="text-[11px] text-gray-400">{exam.category}</span>}
-                                              {exam.category && !hasParams && <span className="text-gray-300">·</span>}
+                                              {exam.category && !hasParams && <span className="text-gray-300 dark:text-gray-500">·</span>}
                                               {/* Main result — only for exams WITHOUT parameters */}
                                               {!hasParams && (
                                                 <>
-                                                  <input type="text" value={vals.mainResult} onChange={(e) => { setInlineValues(prev => { const cur = prev[exam.id] || DEFAULT_INLINE(); return { ...prev, [exam.id]: { ...cur, mainResult: e.target.value } }; }); }} placeholder="Αποτέλεσμα" className="w-14 text-[11px] px-1.5 py-0.5 border border-gray-200 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
-                                                  <input type="text" value={vals.mainUnit} onChange={(e) => { setInlineValues(prev => { const cur = prev[exam.id] || DEFAULT_INLINE(); return { ...prev, [exam.id]: { ...cur, mainUnit: e.target.value } }; }); }} placeholder="Μονάδα" className="w-12 text-[11px] px-1.5 py-0.5 border border-gray-200 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
-                                                  <span className="text-gray-300">[</span>
-                                                  <input type="text" value={vals.mainRefRange} onChange={(e) => { setInlineValues(prev => { const cur = prev[exam.id] || DEFAULT_INLINE(); return { ...prev, [exam.id]: { ...cur, mainRefRange: e.target.value } }; }); }} placeholder="Εύρος" className="w-16 text-[11px] px-1.5 py-0.5 border border-gray-200 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
-                                                  <span className="text-gray-300">]</span>
+                                                  <input type="text" value={vals.mainResult} onChange={(e) => { setInlineValues(prev => { const cur = prev[exam.id] || DEFAULT_INLINE(); return { ...prev, [exam.id]: { ...cur, mainResult: e.target.value } }; }); }} placeholder={t("Αποτέλεσμα")} className="w-14 text-[11px] px-1.5 py-0.5 border border-gray-200 dark:border-gray-700 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
+                                                  <input type="text" value={vals.mainUnit} onChange={(e) => { setInlineValues(prev => { const cur = prev[exam.id] || DEFAULT_INLINE(); return { ...prev, [exam.id]: { ...cur, mainUnit: e.target.value } }; }); }} placeholder={t("Μονάδα")} className="w-12 text-[11px] px-1.5 py-0.5 border border-gray-200 dark:border-gray-700 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
+                                                  <span className="text-gray-300 dark:text-gray-500">[</span>
+                                                  <input type="text" value={vals.mainRefRange} onChange={(e) => { setInlineValues(prev => { const cur = prev[exam.id] || DEFAULT_INLINE(); return { ...prev, [exam.id]: { ...cur, mainRefRange: e.target.value } }; }); }} placeholder={t("Εύρος")} className="w-16 text-[11px] px-1.5 py-0.5 border border-gray-200 dark:border-gray-700 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
+                                                  <span className="text-gray-300 dark:text-gray-500">]</span>
                                                 </>
                                               )}
-                                              <input type="date" value={vals.examDate} onChange={(e) => { setInlineValues(prev => { const cur = prev[exam.id] || DEFAULT_INLINE(); return { ...prev, [exam.id]: { ...cur, examDate: e.target.value } }; }); }} className="text-[11px] px-1 py-0.5 border border-gray-200 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
+                                              <input type="date" value={vals.examDate} onChange={(e) => { setInlineValues(prev => { const cur = prev[exam.id] || DEFAULT_INLINE(); return { ...prev, [exam.id]: { ...cur, examDate: e.target.value } }; }); }} className="text-[11px] px-1 py-0.5 border border-gray-200 dark:border-gray-700 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
                                               <button type="button" disabled={isSaving} onClick={() => handleSaveInlineResult(exam.id, referral.id)} className="flex items-center gap-0.5 bg-green-600 text-white px-2 py-0.5 rounded text-[11px] hover:bg-green-700 transition-colors disabled:opacity-50 font-medium">
                                                 {isSaving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-2.5 h-2.5" />}
-                                                {isSaving ? '...' : 'Καταχώρηση'}
+                                                {isSaving ? '...' : t("Καταχώρηση")}
                                               </button>
                                             </div>
                                             {/* Inline parameters */}
                                             {exam.parameters && exam.parameters.length > 0 && (
-                                              <div className="mt-1.5 ml-6 border-l-2 border-gray-200 pl-3 space-y-1">
+                                              <div className="mt-1.5 ml-0 sm:ml-6 border-l-2 border-gray-200 dark:border-gray-700 pl-2 sm:pl-3 space-y-1">
                                                 {exam.parameters.map((param, idx) => {
                                                   const pv = vals.params[idx] || { result: '', unit: '', refRange: '' };
                                                   return (
                                                     <div key={idx} className="flex items-center gap-1">
-                                                      <span className="text-[10px] font-medium text-gray-500 w-14 shrink-0 truncate" title={param.name}>{param.name || '—'}</span>
-                                                      <input type="text" value={pv.result} onChange={(e) => updateInlineParamValue(exam.id, idx, 'result', e.target.value)} placeholder="Τιμή" className="w-12 text-[10px] px-1 py-0.5 border border-gray-200 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
-                                                      <input type="text" value={pv.unit} onChange={(e) => updateInlineParamValue(exam.id, idx, 'unit', e.target.value)} placeholder="Μον" className="w-10 text-[10px] px-1 py-0.5 border border-gray-200 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
-                                                      <span className="text-gray-300 text-[10px]">[</span>
-                                                      <input type="text" value={pv.refRange} onChange={(e) => updateInlineParamValue(exam.id, idx, 'refRange', e.target.value)} placeholder="Εύρος" className="w-14 text-[10px] px-1 py-0.5 border border-gray-200 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
-                                                      <span className="text-gray-300 text-[10px]">]</span>
+                                                      <span className="text-[10px] font-medium text-gray-500 dark:text-gray-400 w-14 shrink-0 truncate" title={param.name}>{param.name || '—'}</span>
+                                                      <input type="text" value={pv.result} onChange={(e) => updateInlineParamValue(exam.id, idx, 'result', e.target.value)} placeholder={t("Τιμή")} className="w-12 text-[10px] px-1 py-0.5 border border-gray-200 dark:border-gray-700 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
+                                                      <input type="text" value={pv.unit} onChange={(e) => updateInlineParamValue(exam.id, idx, 'unit', e.target.value)} placeholder={t("Μον")} className="w-10 text-[10px] px-1 py-0.5 border border-gray-200 dark:border-gray-700 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
+                                                      <span className="text-gray-300 dark:text-gray-500 text-[10px]">[</span>
+                                                      <input type="text" value={pv.refRange} onChange={(e) => updateInlineParamValue(exam.id, idx, 'refRange', e.target.value)} placeholder={t("Εύρος")} className="w-14 text-[10px] px-1 py-0.5 border border-gray-200 dark:border-gray-700 rounded focus:border-primary-400 focus:ring-1 focus:ring-primary-200 outline-none" />
+                                                      <span className="text-gray-300 dark:text-gray-500 text-[10px]">]</span>
                                                     </div>
                                                   );
                                                 })}
@@ -4406,29 +4332,29 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                                           {exam.result && (
                                             <>
                                               {exam.category && <span>·</span>}
-                                              <span className="font-medium text-gray-600">{exam.result} {exam.unit}</span>
+                                              <span className="font-medium text-gray-600 dark:text-gray-300">{exam.result} {exam.unit}</span>
                                               {exam.referenceRange && <span className="text-gray-400">({exam.referenceRange})</span>}
                                             </>
                                           )}
                                           {exam.examDate && (
                                             <>
                                               <span>·</span>
-                                              <span>{new Date(exam.examDate).toLocaleDateString('el-GR')}</span>
+                                              <span>{new Date(exam.examDate).toLocaleDateString(dateLocale())}</span>
                                             </>
                                           )}
                                         </div>
                                         {exam.parameters && exam.parameters.length > 0 && (
-                                          <div className="mt-1 ml-6 border-l-2 border-gray-200 pl-3 space-y-0.5">
+                                          <div className="mt-1 ml-0 sm:ml-6 border-l-2 border-gray-200 dark:border-gray-700 pl-2 sm:pl-3 space-y-0.5">
                                             {exam.parameters.map((param, idx) => (
                                               <div key={idx} className="flex items-center gap-1 text-[10px]">
-                                                <span className="font-medium text-gray-600 w-14 shrink-0 truncate" title={param.name}>{param.name}</span>
+                                                <span className="font-medium text-gray-600 dark:text-gray-300 w-14 shrink-0 truncate" title={param.name}>{param.name}</span>
                                                 {(param.result || param.unit || param.referenceRange) ? (
                                                   <>
-                                                    <span className="text-gray-700 font-medium">{param.result || '—'} {param.unit}</span>
+                                                    <span className="text-gray-700 dark:text-gray-200 font-medium">{param.result || '—'} {param.unit}</span>
                                                     {param.referenceRange && <span className="text-gray-400">({param.referenceRange})</span>}
                                                   </>
                                                 ) : (
-                                                  <span className="text-gray-300 italic">—</span>
+                                                  <span className="text-gray-300 dark:text-gray-500 italic">—</span>
                                                 )}
                                               </div>
                                             ))}
@@ -4442,17 +4368,17 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                                   </div>
                                 </div>
                                 <div className="flex items-center gap-0.5 shrink-0 ml-2">
-                                  <button onClick={() => startEditExam(exam)} className="p-1 text-gray-300 hover:text-primary-500 transition-colors rounded hover:bg-primary-50" title="Επεξεργασία">
+                                  <button onClick={() => startEditExam(exam)} className="p-1 text-gray-300 dark:text-gray-500 hover:text-primary-500 dark:hover:text-primary-400 transition-colors rounded hover:bg-primary-50 dark:hover:bg-primary-900/30" title={t("Επεξεργασία")}>
                                     <Pencil className="w-3 h-3" />
                                   </button>
                                   <button
                                     onClick={() => handleDeleteExam(exam.id)}
                                     disabled={String(exam.status) === 'sent'}
-                                    className="p-1 text-gray-300 hover:text-red-500 transition-colors rounded hover:bg-red-50 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:text-gray-300 disabled:hover:bg-transparent"
+                                    className="p-1 text-gray-300 dark:text-gray-500 hover:text-red-500 transition-colors rounded hover:bg-red-50 dark:hover:bg-red-900/25 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:text-gray-300 dark:disabled:hover:text-gray-500 disabled:hover:bg-transparent"
                                     title={
                                       String(exam.status) === 'sent'
-                                        ? 'Απεσταλμένη σε κέντρο αναφοράς — δεν διαγράφεται'
-                                        : 'Διαγραφή'
+                                        ? t("Απεσταλμένη σε κέντρο αναφοράς — δεν διαγράφεται")
+                                        : t("Διαγραφή")
                                     }
                                   >
                                     <Trash2 className="w-3 h-3" />
@@ -4479,91 +4405,87 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
           onClick={() => !deleting && setDeleteTarget(null)}
         >
           <div
-            className="bg-white rounded-xl shadow-xl max-w-md w-full overflow-hidden"
+            className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full overflow-hidden"
             onClick={e => e.stopPropagation()}
           >
-            <div className="p-5 border-b border-gray-100">
+            <div className="p-5 border-b border-gray-100 dark:border-gray-700">
               <div className="flex items-start gap-3">
                 <div
                   className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
-                    deleteTarget.isCompleted ? 'bg-red-100' : 'bg-amber-100'
+                    deleteTarget.isCompleted ? 'bg-red-100 dark:bg-red-900/40' : 'bg-amber-100 dark:bg-amber-900/40'
                   }`}
                 >
                   <Trash2
                     className={`w-5 h-5 ${
-                      deleteTarget.isCompleted ? 'text-red-600' : 'text-amber-600'
+                      deleteTarget.isCompleted ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400'
                     }`}
                   />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-base font-semibold text-gray-900">
-                    Διαγραφή {deleteTarget.type === 'visit' ? 'επίσκεψης' : 'παραπεμπτικού'}
+                  <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">
+                    {t("Διαγραφή")} {deleteTarget.type === 'visit' ? t("επίσκεψης") : t("παραπεμπτικού")}
                   </h3>
-                  <p className="text-sm text-gray-500 mt-0.5">
-                    Η ενέργεια είναι μη αναστρέψιμη.
-                  </p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+                    {t("Η ενέργεια είναι μη αναστρέψιμη.")}</p>
                 </div>
               </div>
             </div>
 
             <div className="p-5 space-y-3">
               {deleteTarget.blockedReason && (
-                <div className="p-3 bg-red-50 border border-red-300 rounded-lg flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 text-red-600 mt-0.5 shrink-0" />
-                  <p className="text-sm text-red-800 font-medium">{deleteTarget.blockedReason}</p>
+                <div className="p-3 bg-red-50 dark:bg-red-900/25 border border-red-300 dark:border-red-700 rounded-lg flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 mt-0.5 shrink-0" />
+                  <p className="text-sm text-red-800 dark:text-red-200 font-medium">{deleteTarget.blockedReason}</p>
                 </div>
               )}
 
               {!deleteTarget.blockedReason && deleteTarget.isCompleted && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 text-red-600 mt-0.5 shrink-0" />
-                  <p className="text-sm text-red-800">
+                <div className="p-3 bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800 rounded-lg flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 mt-0.5 shrink-0" />
+                  <p className="text-sm text-red-800 dark:text-red-200">
                     <strong>
-                      {deleteTarget.type === 'visit' ? 'Η επίσκεψη' : 'Το παραπεμπτικό'} είναι
-                      ολοκληρωμέ{deleteTarget.type === 'visit' ? 'νη' : 'νο'}.
+                      {deleteTarget.type === 'visit' ? t("Η επίσκεψη") : t("Το παραπεμπτικό")}  {t("είναι ολοκληρωμέ")}{deleteTarget.type === 'visit' ? t("νη") : t("νο")}.
                     </strong>{' '}
-                    Η διαγραφή θα αφαιρέσει οριστικά και τα σχετιζόμενα δεδομένα.
-                  </p>
+                    {t("Η διαγραφή θα αφαιρέσει οριστικά και τα σχετιζόμενα δεδομένα.")}</p>
                 </div>
               )}
 
-              <div className="p-3 bg-gray-50 rounded-lg space-y-1">
-                <p className="text-sm font-medium text-gray-900 truncate">
+              <div className="p-3 bg-gray-50 dark:bg-gray-900 rounded-lg space-y-1">
+                <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
                   {deleteTarget.title}
                 </p>
                 {deleteTarget.subtitle && (
-                  <p className="text-xs text-gray-500 truncate">{deleteTarget.subtitle}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{deleteTarget.subtitle}</p>
                 )}
                 {deleteTarget.statusLabel && (
-                  <p className="text-xs text-gray-500">
-                    Κατάσταση: <strong className="text-gray-700">{deleteTarget.statusLabel}</strong>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    {t("Κατάσταση:")} <strong className="text-gray-700 dark:text-gray-200">{deleteTarget.statusLabel}</strong>
                   </p>
                 )}
               </div>
 
               {!deleteTarget.blockedReason &&
                 ((deleteTarget.referralCount ?? 0) > 0 || (deleteTarget.examCount ?? 0) > 0) && (
-                <div className="text-xs text-gray-600 space-y-0.5">
-                  <p className="font-medium text-gray-700">Θα διαγραφούν επίσης:</p>
+                <div className="text-xs text-gray-600 dark:text-gray-300 space-y-0.5">
+                  <p className="font-medium text-gray-700 dark:text-gray-200">{t("Θα διαγραφούν επίσης:")}</p>
                   {(deleteTarget.referralCount ?? 0) > 0 && (
-                    <p>• {deleteTarget.referralCount} παραπεμπτικό(ά)</p>
+                    <p>• {deleteTarget.referralCount}  {t("παραπεμπτικό(ά)")}</p>
                   )}
                   {(deleteTarget.examCount ?? 0) > 0 && (
-                    <p>• {deleteTarget.examCount} εξέταση(εις)</p>
+                    <p>• {deleteTarget.examCount}  {t("εξέταση(εις)")}</p>
                   )}
                 </div>
               )}
             </div>
 
-            <div className="p-4 bg-gray-50 border-t border-gray-100 flex items-center justify-end gap-2">
+            <div className="p-4 bg-gray-50 dark:bg-gray-900 border-t border-gray-100 dark:border-gray-700 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}
                 disabled={deleting}
-                className="px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200 rounded-lg transition-colors disabled:opacity-50"
+                className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors disabled:opacity-50"
               >
-                Ακύρωση
-              </button>
+                {t("Ακύρωση")}</button>
               <button
                 type="button"
                 onClick={confirmDelete}
@@ -4573,13 +4495,11 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                 {deleting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Διαγραφή...
-                  </>
+                    {t("Διαγραφή...")}</>
                 ) : (
                   <>
                     <Trash2 className="w-4 h-4" />
-                    Επιβεβαίωση διαγραφής
-                  </>
+                    {t("Επιβεβαίωση διαγραφής")}</>
                 )}
               </button>
             </div>
@@ -4594,63 +4514,61 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
           onClick={() => !cancelingExecution && setCancelTarget(null)}
         >
           <div
-            className="bg-white rounded-xl shadow-xl max-w-md w-full overflow-hidden"
+            className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full overflow-hidden"
             onClick={e => e.stopPropagation()}
           >
-            <div className="p-5 border-b border-gray-100">
+            <div className="p-5 border-b border-gray-100 dark:border-gray-700">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
-                  <RotateCcw className="w-5 h-5 text-amber-600" />
+                <div className="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center shrink-0">
+                  <RotateCcw className="w-5 h-5 text-amber-600 dark:text-amber-400" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-base font-semibold text-gray-900">
-                    {cancelTarget.isFull ? 'Ακύρωση εκτέλεσης' : 'Ακύρωση μερικής εκτέλεσης'}
+                  <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">
+                    {cancelTarget.isFull ? t("Ακύρωση εκτέλεσης") : t("Ακύρωση μερικής εκτέλεσης")}
                   </h3>
-                  <p className="text-sm text-gray-500 mt-0.5">
-                    Η ενέργεια θα αποχαρακτηρίσει το παραπεμπτικό στον φορέα (ΗΔΙΚΑ).
-                  </p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+                    {t("Η ενέργεια θα αποχαρακτηρίσει το παραπεμπτικό στον φορέα (ΗΔΙΚΑ).")}</p>
                 </div>
               </div>
             </div>
 
             <div className="p-5 space-y-3">
-              <div className="p-3 bg-gray-50 rounded-lg space-y-1">
-                <p className="text-sm font-medium text-gray-900 truncate">
+              <div className="p-3 bg-gray-50 dark:bg-gray-900 rounded-lg space-y-1">
+                <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
                   {cancelTarget.specialty}
                 </p>
                 {cancelTarget.patientName && (
-                  <p className="text-xs text-gray-500 truncate">{cancelTarget.patientName}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{cancelTarget.patientName}</p>
                 )}
-                <p className="text-xs text-gray-500">
-                  Barcode: <strong className="text-gray-700">{cancelTarget.barcode}</strong>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  Barcode: <strong className="text-gray-700 dark:text-gray-200">{cancelTarget.barcode}</strong>
                 </p>
-                <p className="text-xs text-gray-500">
-                  Εκτέλεση:{' '}
-                  <strong className="text-gray-700">
-                    {cancelTarget.fullExecution ? 'Ολική' : 'Μερική'}
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  {t("Εκτέλεση:")}{' '}
+                  <strong className="text-gray-700 dark:text-gray-200">
+                    {cancelTarget.fullExecution ? t("Ολική") : t("Μερική")}
                   </strong>
                 </p>
               </div>
 
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
-                <p className="text-sm text-amber-800">
+              <div className="p-3 bg-amber-50 dark:bg-amber-900/25 border border-amber-200 dark:border-amber-800 rounded-lg flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+                <p className="text-sm text-amber-800 dark:text-amber-200">
                   {cancelTarget.isFull
-                    ? 'Θα ακυρωθεί ολόκληρη η εκτέλεση του παραπεμπτικού. Οι εξετάσεις θα επανέλθουν σε κατάσταση «Διατάχθηκε».'
-                    : 'Θα ακυρωθεί μόνο η μερική εκτέλεση. Οι εκτελεσμένες εξετάσεις θα επανέλθουν σε κατάσταση «Διατάχθηκε».'}
+                    ? t("Θα ακυρωθεί ολόκληρη η εκτέλεση του παραπεμπτικού. Οι εξετάσεις θα επανέλθουν σε κατάσταση «Διατάχθηκε».")
+                    : t("Θα ακυρωθεί μόνο η μερική εκτέλεση. Οι εκτελεσμένες εξετάσεις θα επανέλθουν σε κατάσταση «Διατάχθηκε».")}
                 </p>
               </div>
             </div>
 
-            <div className="p-4 bg-gray-50 border-t border-gray-100 flex items-center justify-end gap-2">
+            <div className="p-4 bg-gray-50 dark:bg-gray-900 border-t border-gray-100 dark:border-gray-700 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setCancelTarget(null)}
                 disabled={cancelingExecution}
-                className="px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200 rounded-lg transition-colors disabled:opacity-50"
+                className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors disabled:opacity-50"
               >
-                Πίσω
-              </button>
+                {t("Πίσω")}</button>
               <button
                 type="button"
                 onClick={confirmCancelExecution}
@@ -4660,13 +4578,11 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                 {cancelingExecution ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Ακύρωση...
-                  </>
+                    {t("Ακύρωση...")}</>
                 ) : (
                   <>
                     <RotateCcw className="w-4 h-4" />
-                    Επιβεβαίωση ακύρωσης
-                  </>
+                    {t("Επιβεβαίωση ακύρωσης")}</>
                 )}
               </button>
             </div>
@@ -4690,11 +4606,11 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
           className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"
           data-testid="print-preview"
         >
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col">
-            <div className="flex items-center justify-between gap-3 p-3 border-b border-gray-200 shrink-0">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col">
+            <div className="flex items-center justify-between gap-3 p-3 border-b border-gray-200 dark:border-gray-700 shrink-0">
               <div className="min-w-0">
-                <h3 className="font-semibold text-gray-900 truncate">Προεπισκόπηση εκτύπωσης</h3>
-                <p className="text-xs text-gray-500 truncate">{printPreview.title}</p>
+                <h3 className="font-semibold text-gray-900 dark:text-gray-100 truncate">{t("Προεπισκόπηση εκτύπωσης")}</h3>
+                <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{printPreview.title}</p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <button
@@ -4706,19 +4622,18 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                       win.focus();
                       win.print();
                     } catch {
-                      window.alert('Η εκτύπωση δεν υποστηρίζεται από αυτόν τον browser.');
+                      window.alert(t("Η εκτύπωση δεν υποστηρίζεται από αυτόν τον browser."));
                     }
                   }}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-lg transition-colors"
                   data-testid="confirm-print"
                 >
-                  <Printer className="w-4 h-4" /> Εκτύπωση
-                </button>
+                  <Printer className="w-4 h-4" />  {t("Εκτύπωση")}</button>
                 <button
                   type="button"
                   onClick={() => setPrintPreview(null)}
-                  className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors"
-                  title="Κλείσιμο"
+                  className="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                  title={t("Κλείσιμο")}
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -4727,13 +4642,11 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
             <iframe
               ref={printFrameRef}
               srcDoc={printPreview.html}
-              title="Προεπισκόπηση παραπεμπτικού"
-              className="flex-1 w-full min-h-[60vh] bg-white"
+              title={t("Προεπισκόπηση παραπεμπτικού")}
+              className="flex-1 w-full min-h-[60vh] bg-white dark:bg-gray-800"
             />
-            <p className="px-3 py-2 text-[11px] text-gray-400 border-t border-gray-100 shrink-0">
-              Αν ο browser δεν εμφανίσει διάλογο εκτύπωσης (π.χ. ενσωματωμένος browser),
-              ανοίξτε την εφαρμογή σε Chrome/Edge ή χρησιμοποιήστε Ctrl+P από την προεπισκόπηση.
-            </p>
+            <p className="px-3 py-2 text-[11px] text-gray-400 border-t border-gray-100 dark:border-gray-700 shrink-0">
+              {t("Αν ο browser δεν εμφανίσει διάλογο εκτύπωσης (π.χ. ενσωματωμένος browser), ανοίξτε την εφαρμογή σε Chrome/Edge ή χρησιμοποιήστε Ctrl+P από την προεπισκόπηση.")}</p>
           </div>
         </div>
       )}
@@ -4744,18 +4657,18 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
           <div
             className={`flex items-start gap-2 px-4 py-3 rounded-lg shadow-lg border ${
               cancelMessage.type === 'success'
-                ? 'bg-emerald-50 border-emerald-200'
-                : 'bg-red-50 border-red-200'
+                ? 'bg-emerald-50 dark:bg-emerald-900/25 border-emerald-200 dark:border-emerald-800'
+                : 'bg-red-50 dark:bg-red-900/25 border-red-200 dark:border-red-800'
             }`}
           >
             {cancelMessage.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
             ) : (
-              <AlertCircle className="w-4 h-4 text-red-600 mt-0.5 shrink-0" />
+              <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 mt-0.5 shrink-0" />
             )}
             <p
               className={`text-sm flex-1 ${
-                cancelMessage.type === 'success' ? 'text-emerald-800' : 'text-red-800'
+                cancelMessage.type === 'success' ? 'text-emerald-800 dark:text-emerald-200' : 'text-red-800 dark:text-red-200'
               }`}
             >
               {cancelMessage.text}
@@ -4763,7 +4676,7 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
             <button
               type="button"
               onClick={() => setCancelMessage(null)}
-              className="text-gray-400 hover:text-gray-600 shrink-0"
+              className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 shrink-0"
             >
               <X className="w-4 h-4" />
             </button>

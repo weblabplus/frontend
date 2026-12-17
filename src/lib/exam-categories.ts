@@ -2,6 +2,8 @@
 // Πηγή: @medilab/core (packages/core/src/constants/examCatalog.ts) — κρατάμε
 // μόνο ό,τι χρειάζεται το UI, ώστε το frontend να είναι ανεξάρτητο project.
 
+import { trMap } from '@/lib/i18n-core';
+
 export enum TestCategory {
   HEMATOLOGY = 'hematology',
   BIOCHEMISTRY = 'biochemistry',
@@ -18,7 +20,7 @@ export enum TestCategory {
 }
 
 /** Ελληνικές ετικέτες κατηγοριών (για UI dropdowns) */
-export const EXAM_CATEGORY_LABELS_EL: Record<TestCategory, string> = {
+export const EXAM_CATEGORY_LABELS_EL: Record<TestCategory, string> = trMap({
   [TestCategory.HEMATOLOGY]: 'Αιματολογικές',
   [TestCategory.BIOCHEMISTRY]: 'Βιοχημικές',
   [TestCategory.HORMONES]: 'Ορμονολογικές',
@@ -31,4 +33,4 @@ export const EXAM_CATEGORY_LABELS_EL: Record<TestCategory, string> = {
   [TestCategory.THYROID]: 'Θυρεοειδικές',
   [TestCategory.LIPID_PROFILE]: 'Λιπιδαιμικές',
   [TestCategory.OTHER]: 'Άλλες',
-};
+});
