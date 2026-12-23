@@ -3,13 +3,14 @@
 import { t, trMap, dateLocale } from '@/lib/i18n';
 import { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Plus, Loader2, User, Calendar, Trash2, AlertCircle, Search, Pencil, Save, X, ClipboardList, Stethoscope, Filter, FileText, ChevronDown, ChevronRight, Building2, Beaker, Printer, FileSearch, CheckCircle2, Send, Barcode, RotateCcw, RefreshCw, Paperclip, Eye, Upload } from 'lucide-react';
-import { api, type PatientReferralSearch, type DispenseSearchResult, type ReferenceCenter, type LabProfileResponse, type ReferralAttachment, IMPORT_VISIT_REASON_LABEL } from '@/lib/api';
+import { Plus, Loader2, User, Calendar, Trash2, AlertCircle, Search, Pencil, Save, X, ClipboardList, Stethoscope, Filter, FileText, ChevronDown, ChevronRight, Building2, Beaker, Printer, FileSearch, CheckCircle2, Send, Barcode, RotateCcw, RefreshCw, Paperclip, Eye, Upload, Activity, TrendingUp, AlertTriangle } from 'lucide-react';
+import { api, type PatientReferralSearch, type DispenseSearchResult, type ReferenceCenter, type LabProfileResponse, type ReferralAttachment, type ReferralAnalysisResult, type ReferralAnalysisFlag, IMPORT_VISIT_REASON_LABEL } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import JsBarcode from 'jsbarcode';
 import { EXAM_CATEGORY_LABELS_EL } from '@/lib/exam-categories';
 import { openPrintDocument } from '@/lib/print-document';
 import PdfPreviewModal from '@/components/pdf-preview-modal';
+import HistoryTrendChart from '@/components/history-trend-chart';
 
 interface Patient {
   id: string;
@@ -224,6 +225,55 @@ const examStatusColors: Record<string, string> = {
   completed: 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300',
   cancelled: 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300',
 };
+
+const severityLabels: Record<string, string> = trMap({
+  normal: 'Φυσιολογικό',
+  borderline_low: 'Οριακά χαμηλό',
+  borderline_high: 'Οριακά υψηλό',
+  low: 'Χαμηλό',
+  high: 'Υψηλό',
+  critical_low: 'ΚΡΙΣΙΜΟ (χαμηλό)',
+  critical_high: 'ΚΡΙΣΙΜΟ (υψηλό)',
+  abnormal: 'Παθολογικό',
+});
+
+function severityBadgeClasses(severity: string): string {
+  switch (severity) {
+    case 'critical_low':
+    case 'critical_high':
+      return 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-700';
+    case 'low':
+    case 'high':
+      return 'bg-orange-100 dark:bg-orange-900/40 text-orange-800 dark:text-orange-200 border border-orange-200 dark:border-orange-800';
+    case 'borderline_low':
+    case 'borderline_high':
+      return 'bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200 border border-yellow-200 dark:border-yellow-800';
+    case 'abnormal':
+      return 'bg-orange-100 dark:bg-orange-900/40 text-orange-800 dark:text-orange-200';
+    default:
+      return 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300';
+  }
+}
+
+function riskBadgeClasses(category: string): string {
+  switch (category) {
+    case 'critical':
+      return 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300';
+    case 'high':
+      return 'bg-orange-100 dark:bg-orange-900/40 text-orange-800 dark:text-orange-200';
+    case 'moderate':
+      return 'bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200';
+    default:
+      return 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300';
+  }
+}
+
+const riskCategoryLabels: Record<string, string> = trMap({
+  low: 'Χαμηλός',
+  moderate: 'Μέτριος',
+  high: 'Υψηλός',
+  critical: 'Κρίσιμος',
+});
 
 const examCategories = Object.entries(EXAM_CATEGORY_LABELS_EL).map(([, label]) => label);
 
@@ -451,6 +501,12 @@ function VisitsPageContent() {
   const DEFAULT_INLINE = (): ExamInlineVals => ({ mainResult: '', mainUnit: '', mainRefRange: '', examDate: '', params: {} });
   const [inlineValues, setInlineValues] = useState<Record<string, ExamInlineVals>>({});
   const [savingInlineExamId, setSavingInlineExamId] = useState<string | null>(null);
+
+  // ── Ανάλυση αποτελεσμάτων παραπεμπτικού ──
+  const [referralAnalyses, setReferralAnalyses] = useState<Record<string, ReferralAnalysisResult>>({});
+  const [analysisLoading, setAnalysisLoading] = useState(false);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const [analysisNonce, setAnalysisNonce] = useState(0);
 
   // ── LOINC online search ──
   const [loincQuery, setLoincQuery] = useState('');
@@ -1436,6 +1492,53 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
       cancelled = true;
     };
   }, [modalReferralId]);
+
+  // Υπογραφή αποτελεσμάτων του ανοιχτού παραπεμπτικού — αλλάζει όταν
+  // καταχωρηθεί/ενημερωθεί αποτέλεσμα, ώστε να ανανεώνεται η ανάλυση.
+  const modalExamsSignature = useMemo(() => {
+    if (!modalReferralId) return '';
+    return (examsByReferral[modalReferralId] || [])
+      .map(e => {
+        const params = (e.parameters || [])
+          .map(p => `${p.loincNum || p.name}:${p.result || ''}:${p.referenceRange || ''}`)
+          .join(',');
+        return `${e.id}|${e.status}|${e.result || ''}|${e.examDate || ''}|${e.updatedAt || ''}|${params}`;
+      })
+      .join(';');
+  }, [modalReferralId, examsByReferral]);
+
+  // Ανάλυση αποτελεσμάτων (rule-based / trends / anomalies / patterns)
+  useEffect(() => {
+    if (!modalReferralId) return;
+    const referralId = modalReferralId;
+    if (!modalExamsSignature) {
+      setAnalysisLoading(false);
+      setAnalysisError(null);
+      return;
+    }
+    let cancelled = false;
+    setAnalysisLoading(true);
+    setAnalysisError(null);
+    const timer = setTimeout(() => {
+      api
+        .getReferralAnalysis(referralId)
+        .then(res => {
+          if (cancelled) return;
+          setReferralAnalyses(prev => ({ ...prev, [referralId]: res }));
+        })
+        .catch((err: any) => {
+          if (cancelled) return;
+          setAnalysisError(err?.message || t('Σφάλμα ανάλυσης αποτελεσμάτων'));
+        })
+        .finally(() => {
+          if (!cancelled) setAnalysisLoading(false);
+        });
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [modalReferralId, modalExamsSignature, analysisNonce]);
 
   const closePdfPreview = () => {
     if (pdfPreviewUrlRef.current) {
@@ -3354,6 +3457,98 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
         if (!referral) return null;
         const refExams = examsByReferral[referral.id] || [];
         const refAttachments = attachmentsByReferral[referral.id] || [];
+        const refAnalysis = referralAnalyses[referral.id];
+        const flagByKey: Record<string, ReferralAnalysisFlag> = {};
+        refAnalysis?.flags?.forEach(f => { flagByKey[f.key] = f; });
+        const abnormalAnalyses = (refAnalysis?.ruleBased.analyses || []).filter(a => a.severity !== 'normal');
+        const meaningfulTrends = (refAnalysis?.mlAnalysis.trends || []).filter(
+          t => t.previousValue !== undefined && (t.isSignificant || t.direction !== 'stable')
+        );
+        const anomalies = refAnalysis?.mlAnalysis.anomalies || [];
+        const patterns = refAnalysis?.mlAnalysis.patterns || [];
+        const historySeries = refAnalysis?.series || [];
+        const historySummary = refAnalysis?.historySummary;
+
+        // Ενοποίηση ευρημάτων κανόνων + ασυνήθιστων τιμών ανά εξέταση
+        const severityRank = (s: string) =>
+          s?.startsWith('critical') ? 3 : s === 'high' || s === 'low' || s === 'abnormal' ? 2 : s?.startsWith('borderline') ? 1 : 0;
+        interface FindingItem {
+          key: string;
+          code: string;
+          name: string;
+          value: string;
+          unit: string;
+          severity: string;
+          interpretation: string;
+          recommendations: string[];
+          refRange?: { low: number; high: number; unit?: string };
+          anomalies: typeof anomalies;
+        }
+        const anomalyByCodeValue = new Map<string, typeof anomalies>();
+        for (const an of anomalies) {
+          const k = `${String(an.testCode || '').toUpperCase()}|${an.value}`;
+          const list = anomalyByCodeValue.get(k) || [];
+          list.push(an);
+          anomalyByCodeValue.set(k, list);
+        }
+        const findingsByExam = new Map<string, { examId: string; examName: string; items: FindingItem[] }>();
+        const ensureExamGroup = (examId: string, fallbackName: string) => {
+          const key = examId || fallbackName;
+          let group = findingsByExam.get(key);
+          if (!group) {
+            const examObj = refExams.find(e => e.id === examId);
+            group = { examId, examName: examObj?.name || fallbackName, items: [] };
+            findingsByExam.set(key, group);
+          }
+          return group;
+        };
+        const consumedAnomalies = new Set<string>();
+        for (const a of abnormalAnalyses) {
+          const flag = flagByKey[a.labResult.id];
+          const matchedExam = refExams.find(e => a.labResult.id === e.id || a.labResult.id.startsWith(`${e.id}:`));
+          const examId = flag?.examId || matchedExam?.id || '';
+          const group = ensureExamGroup(examId, t('Άλλες'));
+          const avKey = `${String(a.labResult.test.code || '').toUpperCase()}|${a.labResult.value}`;
+          const anList = anomalyByCodeValue.get(avKey) || [];
+          if (anList.length > 0) consumedAnomalies.add(avKey);
+          group.items.push({
+            key: a.labResult.id,
+            code: a.labResult.test.code,
+            name: a.labResult.test.name,
+            value: String(a.labResult.value),
+            unit: a.labResult.unit || '',
+            severity: a.severity,
+            interpretation: a.interpretation || '',
+            recommendations: Array.isArray(a.recommendations) ? a.recommendations : [],
+            refRange: flag?.referenceRange,
+            anomalies: anList,
+          });
+        }
+        // Ασυνήθιστες τιμές χωρίς αντίστοιχο rule finding
+        for (const an of anomalies) {
+          const avKey = `${String(an.testCode || '').toUpperCase()}|${an.value}`;
+          if (consumedAnomalies.has(avKey)) continue;
+          consumedAnomalies.add(avKey);
+          const flag = refAnalysis?.flags?.find(f => String(f.testCode || '').toUpperCase() === String(an.testCode || '').toUpperCase());
+          const examId = flag?.examId || '';
+          const group = ensureExamGroup(examId, t('Άλλες'));
+          group.items.push({
+            key: `${an.testCode}-${an.value}`,
+            code: an.testCode,
+            name: an.testName || an.testCode,
+            value: String(an.value),
+            unit: '',
+            severity: an.severity,
+            interpretation: '',
+            recommendations: [],
+            refRange: undefined,
+            anomalies: [an],
+          });
+        }
+        for (const group of findingsByExam.values()) {
+          group.items.sort((x, y) => severityRank(y.severity) - severityRank(x.severity));
+        }
+        const findingsCount = Array.from(findingsByExam.values()).reduce((sum, g) => sum + g.items.length, 0);
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => { setModalReferralId(null); cancelEditReferral(); cancelEditExam(); }}>
             <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col" onClick={e => e.stopPropagation()}>
@@ -4334,6 +4529,11 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                                               {exam.category && <span>·</span>}
                                               <span className="font-medium text-gray-600 dark:text-gray-300">{exam.result} {exam.unit}</span>
                                               {exam.referenceRange && <span className="text-gray-400">({exam.referenceRange})</span>}
+                                              {flagByKey[exam.id] && flagByKey[exam.id].severity !== 'normal' && (
+                                                <span className={`text-[9px] px-1 py-0.5 rounded font-semibold ${severityBadgeClasses(flagByKey[exam.id].severity)}`}>
+                                                  {severityLabels[flagByKey[exam.id].severity] || flagByKey[exam.id].severity}
+                                                </span>
+                                              )}
                                             </>
                                           )}
                                           {exam.examDate && (
@@ -4345,19 +4545,30 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                                         </div>
                                         {exam.parameters && exam.parameters.length > 0 && (
                                           <div className="mt-1 ml-0 sm:ml-6 border-l-2 border-gray-200 dark:border-gray-700 pl-2 sm:pl-3 space-y-0.5">
-                                            {exam.parameters.map((param, idx) => (
-                                              <div key={idx} className="flex items-center gap-1 text-[10px]">
+                                            {exam.parameters.map((param, idx) => {
+                                              const paramFlag = flagByKey[`${exam.id}:${idx}`];
+                                              return (
+                                              <div key={idx} className="flex items-center gap-1 text-[10px] flex-wrap">
                                                 <span className="font-medium text-gray-600 dark:text-gray-300 w-14 shrink-0 truncate" title={param.name}>{param.name}</span>
                                                 {(param.result || param.unit || param.referenceRange) ? (
                                                   <>
                                                     <span className="text-gray-700 dark:text-gray-200 font-medium">{param.result || '—'} {param.unit}</span>
                                                     {param.referenceRange && <span className="text-gray-400">({param.referenceRange})</span>}
+                                                    {paramFlag && paramFlag.severity !== 'normal' && (
+                                                      <span
+                                                        className={`text-[9px] px-1 py-0.5 rounded font-semibold ${severityBadgeClasses(paramFlag.severity)}`}
+                                                        title={paramFlag.interpretation}
+                                                      >
+                                                        {severityLabels[paramFlag.severity] || paramFlag.severity}
+                                                      </span>
+                                                    )}
                                                   </>
                                                 ) : (
                                                   <span className="text-gray-300 dark:text-gray-500 italic">—</span>
                                                 )}
                                               </div>
-                                            ))}
+                                              );
+                                            })}
                                           </div>
                                         )}
                                       </div>
@@ -4392,6 +4603,278 @@ ${Array.from({ length: copies }, () => labelHtml).join('')}
                     </div>
                   )}
                 </div>
+
+                {/* ── Analysis Section ── */}
+                {refExams.length > 0 && (
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2 flex-wrap">
+                        <Activity className="w-4 h-4 text-primary-600 dark:text-primary-400" />
+                        {t("Ανάλυση Αποτελεσμάτων")}
+                        {refAnalysis && (
+                          <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${riskBadgeClasses(refAnalysis.mlAnalysis.riskCategory)}`}>
+                            {t("Κίνδυνος:")} {riskCategoryLabels[refAnalysis.mlAnalysis.riskCategory] || refAnalysis.mlAnalysis.riskCategory} ({refAnalysis.mlAnalysis.riskScore}/100)
+                          </span>
+                        )}
+                      </h4>
+                      <button
+                        type="button"
+                        onClick={() => setAnalysisNonce(n => n + 1)}
+                        disabled={analysisLoading}
+                        className="text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors disabled:opacity-50"
+                        title={t("Επανάληψη ανάλυσης")}
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${analysisLoading ? 'animate-spin' : ''}`} />
+                      </button>
+                    </div>
+
+                    {analysisError && (
+                      <div className="p-2 mb-2 bg-red-50 dark:bg-red-900/25 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-xs flex items-center gap-2">
+                        <AlertCircle className="w-3.5 h-3.5" />{analysisError}
+                      </div>
+                    )}
+
+                    {!refAnalysis && analysisLoading && (
+                      <div className="flex items-center gap-2 text-xs text-gray-400 py-2">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t("Ανάλυση αποτελεσμάτων...")}
+                      </div>
+                    )}
+
+                    {refAnalysis && (
+                      <div className="space-y-3">
+                        <div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700">
+                          <p className="text-xs text-gray-700 dark:text-gray-300">{refAnalysis.ruleBased.summary}</p>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-2 text-[10px]">
+                            <span className="px-1.5 py-0.5 rounded bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200">
+                              {t("Σύνολο:")} {refAnalysis.ruleBased.counts.total}
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300">
+                              {t("Φυσιολογικά:")} {refAnalysis.ruleBased.counts.normal}
+                            </span>
+                            {refAnalysis.ruleBased.counts.borderline > 0 && (
+                              <span className="px-1.5 py-0.5 rounded bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200">
+                                {t("Οριακά:")} {refAnalysis.ruleBased.counts.borderline}
+                              </span>
+                            )}
+                            {refAnalysis.ruleBased.counts.abnormal > 0 && (
+                              <span className="px-1.5 py-0.5 rounded bg-orange-100 dark:bg-orange-900/40 text-orange-800 dark:text-orange-200">
+                                {t("Παθολογικά:")} {refAnalysis.ruleBased.counts.abnormal}
+                              </span>
+                            )}
+                            {refAnalysis.ruleBased.counts.critical > 0 && (
+                              <span className="px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 font-semibold">
+                                {t("Κρίσιμα:")} {refAnalysis.ruleBased.counts.critical}
+                              </span>
+                            )}
+                            {refAnalysis.historyUsed > 0 && (
+                              <span className="px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300">
+                                {t("Ιστορικό:")} {refAnalysis.historyUsed}
+                              </span>
+                            )}
+                          </div>
+                          {refAnalysis.mlAnalysis.summary && (
+                            <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-2">{refAnalysis.mlAnalysis.summary}</p>
+                          )}
+                        </div>
+
+                        {findingsByExam.size > 0 && (
+                          <div>
+                            <h5 className="text-xs font-semibold text-gray-700 dark:text-gray-200 mb-1.5 flex items-center gap-1.5">
+                              <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+                              {t("Ευρήματα & Ασυνήθιστες τιμές")} ({findingsCount})
+                            </h5>
+                            <div className="space-y-2">
+                              {Array.from(findingsByExam.values()).map(group => (
+                                <div
+                                  key={group.examId || group.examName}
+                                  className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden"
+                                >
+                                  <div
+                                    className="px-2 py-1 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 text-[11px] font-medium text-gray-700 dark:text-gray-300 truncate"
+                                    title={group.examName}
+                                  >
+                                    {group.examName}
+                                  </div>
+                                  <div className="divide-y divide-gray-100 dark:divide-gray-700">
+                                    {group.items.map(item => (
+                                      <div key={item.key} className="p-2">
+                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                          <span className="text-xs font-medium text-gray-800 dark:text-gray-200">{item.name}</span>
+                                          <span className="text-[11px] text-gray-500 dark:text-gray-400">
+                                            {item.value}{item.unit ? ` ${item.unit}` : ''}
+                                          </span>
+                                          <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${severityBadgeClasses(item.severity)}`}>
+                                            {severityLabels[item.severity] || item.severity}
+                                          </span>
+                                          {item.refRange && (
+                                            <span className="text-[10px] text-gray-400">
+                                              ({item.refRange.low}–{item.refRange.high})
+                                            </span>
+                                          )}
+                                        </div>
+                                        {item.interpretation && (
+                                          <p className="text-[11px] text-gray-600 dark:text-gray-300 mt-1">{item.interpretation}</p>
+                                        )}
+                                        {item.recommendations.length > 0 && (
+                                          <ul className="mt-1 space-y-0.5">
+                                            {item.recommendations.map((rec, i) => (
+                                              <li key={i} className="text-[10px] text-gray-500 dark:text-gray-400">• {rec}</li>
+                                            ))}
+                                          </ul>
+                                        )}
+                                        {item.anomalies.length > 0 && (
+                                          <div className="mt-1 space-y-0.5">
+                                            {item.anomalies.map((an, i) => (
+                                              <p key={i} className="text-[10px] text-orange-700 dark:text-orange-300 flex items-start gap-1">
+                                                <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" />
+                                                <span>
+                                                  {an.explanation}
+                                                  {an.method && (
+                                                    <span className="ml-1 text-gray-400">
+                                                      [{an.method}{an.score !== undefined ? ` ${an.score}` : ''}]
+                                                    </span>
+                                                  )}
+                                                </span>
+                                              </p>
+                                            ))}
+                                          </div>
+                                        )}
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {patterns.length > 0 && (
+                          <div>
+                            <h5 className="text-xs font-semibold text-gray-700 dark:text-gray-200 mb-1.5 flex items-center gap-1.5">
+                              <Activity className="w-3.5 h-3.5 text-purple-500" />
+                              {t("Αναγνωρισμένα μοτίβα")} ({patterns.length})
+                            </h5>
+                            <div className="space-y-1.5">
+                              {patterns.map((p, idx) => (
+                                <div key={`${p.type}-${idx}`} className="p-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="text-xs font-medium text-gray-800 dark:text-gray-200">{t(p.label || p.type)}</span>
+                                    <span className="text-[10px] px-1 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 font-mono">
+                                      {p.type}
+                                    </span>
+                                    {p.highestSeverity && p.highestSeverity !== 'normal' && (
+                                      <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${severityBadgeClasses(p.highestSeverity)}`}>
+                                        {severityLabels[p.highestSeverity] || p.highestSeverity}
+                                      </span>
+                                    )}
+                                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300">
+                                      {Math.round(p.confidence * 100)}%
+                                    </span>
+                                  </div>
+                                  <p className="text-[11px] text-gray-600 dark:text-gray-300 mt-1">{p.description}</p>
+                                  {Array.isArray(p.matchedTests) && p.matchedTests.length > 0 && (
+                                    <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5 flex items-center gap-1 flex-wrap">
+                                      <span className="font-medium">{t("Συμμετέχουσες εξετάσεις:")}</span>
+                                      {p.matchedTests.map(code => (
+                                        <span key={code} className="px-1 rounded bg-gray-100 dark:bg-gray-700 font-mono">{code}</span>
+                                      ))}
+                                    </p>
+                                  )}
+                                  {p.possibleConditions?.length > 0 && (
+                                    <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">
+                                      <span className="font-medium">{t("Πιθανές καταστάσεις:")}</span> {p.possibleConditions.join(', ')}
+                                    </p>
+                                  )}
+                                  {p.recommendations?.length > 0 && (
+                                    <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">
+                                      <span className="font-medium">{t("Συστάσεις:")}</span> {p.recommendations.join(' · ')}
+                                    </p>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {refAnalysis.resultCount === 0 && (
+                          <p className="text-xs text-gray-400 italic">{t("Δεν υπάρχουν αριθμητικά αποτελέσματα προς ανάλυση.")}</p>
+                        )}
+
+                        {/* History check & trend charts */}
+                        <div className="pt-1">
+                          <h5 className="text-xs font-semibold text-gray-700 dark:text-gray-200 mb-1.5 flex items-center gap-1.5">
+                            <TrendingUp className="w-3.5 h-3.5 text-blue-500" />
+                            {t("Τάσεις")}
+                          </h5>
+                          {historySummary && (
+                            <p className="text-[11px] text-gray-500 dark:text-gray-400 mb-2">
+                              {historySummary.previousReferrals > 0
+                                ? `${t("Βρέθηκαν")} ${historySummary.previousReferrals} ${t("προηγούμενα παραπεμπτικά")} · ${historySummary.previousResults} ${t("παλαιότερα αποτελέσματα")}${
+                                    historySummary.from
+                                      ? ` (${historySummary.from}${historySummary.to && historySummary.to !== historySummary.from ? ` – ${historySummary.to}` : ''})`
+                                      : ''
+                                  }${
+                                    historySummary.repeatedTests > 0
+                                      ? ` · ${historySummary.repeatedTests} ${t("εξετάσεις με ιστορικό")}`
+                                      : ''
+                                  }`
+                                : t("Δεν βρέθηκαν προηγούμενα παραπεμπτικά με αποτελέσματα για σύγκριση.")}
+                            </p>
+                          )}
+
+                          {meaningfulTrends.length > 0 && (
+                            <div className="mb-2">
+                              <p className="text-[11px] font-semibold text-gray-700 dark:text-gray-200 mb-1 flex items-center gap-1.5">
+                                <TrendingUp className="w-3 h-3 text-blue-500" />
+                                {t("Μεταβολές")} ({meaningfulTrends.length})
+                              </p>
+                              <div className="space-y-1.5">
+                                {meaningfulTrends.map((tr, idx) => (
+                                  <div key={`${tr.testCode}-${idx}`} className="p-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 flex items-start justify-between gap-2">
+                                    <div className="min-w-0">
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <TrendingUp className={`w-3 h-3 ${tr.direction === 'increasing' ? 'text-red-500' : tr.direction === 'decreasing' ? 'text-blue-500' : 'text-gray-400'}`} />
+                                        <span className="text-xs font-medium text-gray-800 dark:text-gray-200">{tr.testName}</span>
+                                        <span className="text-[10px] text-gray-500 dark:text-gray-400">
+                                          {tr.previousValue} → {tr.currentValue}
+                                        </span>
+                                      </div>
+                                      <p className="text-[11px] text-gray-600 dark:text-gray-300 mt-0.5">{tr.interpretation}</p>
+                                      {tr.recommendation && (
+                                        <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">{tr.recommendation}</p>
+                                      )}
+                                    </div>
+                                    {tr.changePercent !== undefined && (
+                                      <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium shrink-0 ${
+                                        tr.isSignificant
+                                          ? 'bg-orange-100 dark:bg-orange-900/40 text-orange-800 dark:text-orange-200'
+                                          : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'
+                                      }`}>
+                                        {tr.changePercent > 0 ? '+' : ''}{tr.changePercent}%
+                                      </span>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {historySeries.length > 0 ? (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                              {historySeries.map(s => (
+                                <HistoryTrendChart key={s.testCode} series={s} />
+                              ))}
+                            </div>
+                          ) : historySummary && historySummary.previousReferrals > 0 ? (
+                            <p className="text-[11px] text-gray-400 italic">
+                              {t("Δεν βρέθηκαν κοινές εξετάσεις με προηγούμενα παραπεμπτικά.")}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           </div>

@@ -78,6 +78,125 @@ export interface ReferralAttachment {
   createdAt: string;
 }
 
+export interface ReferralAnalysisFlag {
+  key: string;
+  examId: string;
+  parameterIndex?: number;
+  parameterName?: string;
+  testCode: string;
+  testName: string;
+  value: number;
+  unit: string;
+  severity: string;
+  isCritical: boolean;
+  interpretation: string;
+  recommendations: string[];
+  referenceRange?: { low: number; high: number; unit?: string };
+}
+
+export interface ReferralAnalysisTrend {
+  testCode: string;
+  testName: string;
+  currentValue: number;
+  previousValue?: number;
+  changePercent?: number;
+  direction: 'increasing' | 'decreasing' | 'stable';
+  isSignificant: boolean;
+  interpretation: string;
+  recommendation?: string;
+}
+
+export interface ReferralAnalysisAnomaly {
+  testCode: string;
+  testName: string;
+  value: number;
+  expectedRange: { low: number; high: number };
+  deviationPercent: number;
+  severity: string;
+  explanation: string;
+  method?: string;
+  score?: number;
+}
+
+export interface ReferralAnalysisPattern {
+  type: string;
+  label?: string;
+  description: string;
+  confidence: number;
+  affectedTests: string[];
+  matchedTests?: string[];
+  highestSeverity?: string;
+  possibleConditions: string[];
+  recommendations: string[];
+}
+
+export interface ReferralAnalysisSeriesPoint {
+  date: string;
+  value: number;
+  unit: string;
+  referralId: string;
+  examId?: string;
+  isCurrent: boolean;
+}
+
+export interface ReferralAnalysisSeries {
+  testCode: string;
+  testName: string;
+  unit: string;
+  points: ReferralAnalysisSeriesPoint[];
+  referenceRange?: { low: number; high: number };
+  changePercent?: number;
+}
+
+export interface ReferralAnalysisHistorySummary {
+  previousReferrals: number;
+  previousResults: number;
+  from?: string;
+  to?: string;
+  repeatedTests: number;
+}
+
+export interface ReferralAnalysisResult {
+  referralId: string;
+  analyzedAt: string;
+  resultCount: number;
+  ruleBased: {
+    summary: string;
+    counts: {
+      total: number;
+      normal: number;
+      borderline: number;
+      abnormal: number;
+      critical: number;
+    };
+    analyses: Array<{
+      severity: string;
+      interpretation: string;
+      recommendations: string[];
+      relatedTests?: string[];
+      differentialDiagnosis?: string[];
+      labResult: {
+        id: string;
+        value: number;
+        unit: string;
+        test: { code: string; name: string };
+      };
+    }>;
+  };
+  mlAnalysis: {
+    trends: ReferralAnalysisTrend[];
+    anomalies: ReferralAnalysisAnomaly[];
+    patterns: ReferralAnalysisPattern[];
+    riskScore: number;
+    riskCategory: 'low' | 'moderate' | 'high' | 'critical' | string;
+    summary: string;
+  };
+  flags: ReferralAnalysisFlag[];
+  historyUsed: number;
+  series: ReferralAnalysisSeries[];
+  historySummary: ReferralAnalysisHistorySummary;
+}
+
 export const api = {
   // Auth
   login: (email: string, password: string) =>
@@ -332,6 +451,11 @@ export const api = {
 
   deleteReferral: (id: string) =>
     fetchAPI<any>(`/referrals/${id}`, { method: 'DELETE' }),
+
+  getReferralAnalysis: (referralId: string) =>
+    fetchAPI<ReferralAnalysisResult>(
+      `/referrals/${encodeURIComponent(referralId)}/analysis`
+    ),
 
   // Referral attachments (PDF)
   getReferralAttachments: (referralId: string) =>
