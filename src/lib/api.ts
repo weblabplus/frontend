@@ -917,23 +917,41 @@ export const api = {
       { method: 'DELETE' }
     ),
 
-  // Stripe — πληρωμές ταμείου με κάρτα
-  getStripeStatus: () =>
-    fetchAPI<{ configured: boolean; webhookConfigured: boolean; minAmount: number }>(
-      '/finance/stripe/status'
-    ),
+  // Viva Payments — πληρωμές ταμείου με κάρτα (Smart Checkout)
+  getVivaStatus: () =>
+    fetchAPI<{
+      configured: boolean;
+      webhookConfigured: boolean;
+      environment: 'demo' | 'live';
+      minAmount: number;
+    }>('/finance/viva/status'),
 
-  createFinanceStripeCheckout: (id: string, amount?: number) =>
-    fetchAPI<{ sessionId: string; url: string; amount: number }>(
-      `/finance/entries/${encodeURIComponent(id)}/stripe/checkout`,
+  createFinanceVivaCheckout: (id: string, amount?: number) =>
+    fetchAPI<{ orderCode: string; url: string; amount: number }>(
+      `/finance/entries/${encodeURIComponent(id)}/viva/checkout`,
       { method: 'POST', body: JSON.stringify(amount === undefined ? {} : { amount }) }
     ),
 
-  verifyFinanceStripeCheckout: (id: string, sessionId: string) =>
+  verifyFinanceVivaPayment: (transactionId: string, orderCode?: string) =>
     fetchAPI<{ entry: FinanceEntry; applied: boolean; alreadyApplied: boolean }>(
-      `/finance/entries/${encodeURIComponent(id)}/stripe/verify`,
-      { method: 'POST', body: JSON.stringify({ sessionId }) }
+      '/finance/viva/verify',
+      {
+        method: 'POST',
+        body: JSON.stringify({ transactionId, ...(orderCode ? { orderCode } : {}) }),
+      }
     ),
+
+  getFinanceVivaTransaction: (transactionId: string) =>
+    fetchAPI<{
+      transaction: VivaTransactionDetails;
+      entry: {
+        id: string;
+        partyName: string;
+        description?: string;
+        amount: number;
+        paidAmount: number;
+      };
+    }>(`/finance/viva/transactions/${encodeURIComponent(transactionId)}`),
 
   // Συγχρονισμός παραστατικών από κέντρα αναφοράς (Emporiko Documents API)
   syncFinance: (centerId?: string, mode: 'auto' | 'manual' = 'manual') =>
@@ -1027,15 +1045,32 @@ export interface FinancePayment {
   paidAt: string;
   method?: string;
   notes?: string;
-  /** Stripe Checkout Session (όταν η πληρωμή έγινε μέσω Stripe) */
-  stripeSessionId?: string;
-  /** Stripe PaymentIntent (όταν η πληρωμή έγινε μέσω Stripe) */
-  stripePaymentIntentId?: string;
-  /** Απόδειξη πληρωμής Stripe (receipt_url) */
-  stripeReceiptUrl?: string;
-  /** true = live mode, false = test mode */
-  stripeLivemode?: boolean;
+  /** Viva order code (όταν η πληρωμή έγινε μέσω Viva) */
+  vivaOrderCode?: string;
+  /** Viva transaction id (όταν η πληρωμή έγινε μέσω Viva) */
+  vivaTransactionId?: string;
   createdAt: string;
+}
+
+/** Στοιχεία συναλλαγής Viva για την απόδειξη πληρωμής */
+export interface VivaTransactionDetails {
+  transactionId: string;
+  orderCode: string;
+  statusId: string;
+  amount: number;
+  amountCents: number;
+  currencyCode?: string;
+  merchantTrns?: string;
+  customerTrns?: string;
+  transactionTypeId?: number;
+  bankId?: string;
+  insDate?: string;
+  cardNumber?: string;
+  cardTypeId?: number;
+  email?: string;
+  fullName?: string;
+  authorizationId?: string;
+  sourceCode?: string;
 }
 
 /** Προέλευση κίνησης όταν δημιουργείται από εξωτερικό σύστημα */

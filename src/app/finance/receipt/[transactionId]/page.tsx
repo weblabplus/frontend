@@ -1,0 +1,251 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { AlertCircle, ArrowLeft, CheckCircle2, Loader2, Printer, Receipt } from 'lucide-react';
+import { api, type VivaTransactionDetails } from '@/lib/api';
+import { useAuth } from '@/lib/auth-context';
+import { dateLocale } from '@/lib/i18n';
+
+type ReceiptData = {
+  transaction: VivaTransactionDetails;
+  entry: {
+    id: string;
+    partyName: string;
+    description?: string;
+    amount: number;
+    paidAmount: number;
+  };
+};
+
+const CARD_BRANDS: Record<number, string> = {
+  0: 'Visa',
+  1: 'Mastercard',
+  2: 'Diners',
+  3: 'American Express',
+  6: 'Maestro',
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  F: 'Εξοφλημένη',
+  A: 'Σε αναμονή',
+  E: 'Απέτυχε',
+  C: 'Ακυρωμένη',
+};
+
+const formatMoney = (value: number, currency = 'EUR') =>
+  new Intl.NumberFormat('el-GR', { style: 'currency', currency }).format(Number(value) || 0);
+
+const formatDateTime = (value?: string) => {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString(dateLocale(), {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+};
+
+function DetailRow({ label, value, mono }: { label: string; value?: string; mono?: boolean }) {
+  if (!value) return null;
+  return (
+    <div className="flex flex-col gap-0.5 border-b border-gray-100 dark:border-gray-700 py-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+      <dt className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+        {label}
+      </dt>
+      <dd
+        className={`text-sm text-gray-900 dark:text-gray-100 sm:text-right ${
+          mono ? 'font-mono text-xs break-all' : ''
+        }`}
+      >
+        {value}
+      </dd>
+    </div>
+  );
+}
+
+export default function VivaReceiptPage() {
+  const params = useParams<{ transactionId: string }>();
+  const transactionId = decodeURIComponent(String(params?.transactionId || ''));
+  const { loading: authLoading, isAuthenticated } = useAuth();
+
+  const [data, setData] = useState<ReceiptData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!isAuthenticated) {
+      setLoading(false);
+      return;
+    }
+    if (!transactionId) {
+      setError('Λείπει το transaction id');
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+
+    api
+      .getFinanceVivaTransaction(transactionId)
+      .then(res => {
+        if (!cancelled) setData(res);
+      })
+      .catch((err: any) => {
+        if (!cancelled) setError(err?.message || 'Αδυναμία φόρτωσης απόδειξης Viva');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, isAuthenticated, transactionId]);
+
+  if (authLoading || loading) {
+    return (
+      <div className="flex items-center justify-center gap-2 py-24 text-gray-500 dark:text-gray-400">
+        <Loader2 className="w-5 h-5 animate-spin" />
+        Φόρτωση απόδειξης...
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="mx-auto max-w-md rounded-xl border border-amber-200 bg-amber-50 p-6 text-center text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/25 dark:text-amber-200">
+        <p className="mb-3">Απαιτείται σύνδεση για να δείτε την απόδειξη.</p>
+        <Link href="/login" className="font-medium underline underline-offset-2">
+          Μετάβαση στη σύνδεση
+        </Link>
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="mx-auto max-w-xl space-y-4">
+        <Link
+          href="/finance"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white print:hidden"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Πίσω στο Ταμείο
+        </Link>
+        <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/25 dark:text-red-300">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          {error || 'Δεν βρέθηκε η απόδειξη.'}
+        </div>
+      </div>
+    );
+  }
+
+  const { transaction: tx, entry } = data;
+  const currency = tx.currencyCode === '978' || !tx.currencyCode ? 'EUR' : tx.currencyCode;
+  const paid = tx.statusId.toUpperCase() === 'F';
+  const statusLabel = STATUS_LABELS[tx.statusId.toUpperCase()] || tx.statusId || '—';
+  const cardBrand = tx.cardTypeId !== undefined ? CARD_BRANDS[tx.cardTypeId] : undefined;
+  const cardLabel = [cardBrand, tx.cardNumber].filter(Boolean).join(' · ');
+
+  return (
+    <div className="mx-auto max-w-2xl">
+      <style>{`
+        @media print {
+          nav { display: none !important; }
+          body { background: #fff !important; }
+        }
+      `}</style>
+
+      <div className="mb-4 flex items-center justify-between gap-3 print:hidden">
+        <Link
+          href="/finance"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Πίσω στο Ταμείο
+        </Link>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700"
+        >
+          <Printer className="w-4 h-4" />
+          Εκτύπωση
+        </button>
+      </div>
+
+      <article className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+        <header className="flex items-start justify-between gap-4 border-b border-gray-200 bg-gray-50 px-6 py-5 dark:border-gray-700 dark:bg-gray-900/60">
+          <div className="flex items-start gap-3">
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
+              <Receipt className="w-5 h-5" />
+            </span>
+            <div>
+              <h1 className="text-lg font-bold text-gray-900 dark:text-gray-100">Απόδειξη πληρωμής</h1>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Viva Payments · Smart Checkout
+              </p>
+            </div>
+          </div>
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
+              paid
+                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
+                : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200'
+            }`}
+          >
+            {paid && <CheckCircle2 className="w-3.5 h-3.5" />}
+            {statusLabel}
+          </span>
+        </header>
+
+        <section className="border-b border-gray-200 px-6 py-5 text-center dark:border-gray-700">
+          <p className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+            Ποσό πληρωμής
+          </p>
+          <p className="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">
+            {formatMoney(tx.amount, currency)}
+          </p>
+          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            {formatDateTime(tx.insDate)}
+          </p>
+        </section>
+
+        <section className="px-6 py-3">
+          <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+            Στοιχεία συναλλαγής
+          </h2>
+          <dl>
+            <DetailRow label="Κωδικός συναλλαγής" value={tx.transactionId} mono />
+            <DetailRow label="Κωδικός πληρωμής (order)" value={tx.orderCode} mono />
+            <DetailRow label="Κάρτα" value={cardLabel} />
+            <DetailRow label="Τράπεζα" value={tx.bankId} />
+            <DetailRow label="Κάτοχος κάρτας" value={tx.fullName} />
+            <DetailRow label="Email" value={tx.email} />
+            <DetailRow label="Αιτιολογία" value={tx.customerTrns} />
+            <DetailRow label="Εξουσιοδότηση" value={tx.authorizationId} mono />
+            <DetailRow
+              label="Κίνηση ταμείου"
+              value={[entry.partyName, entry.description].filter(Boolean).join(' — ')}
+            />
+            <DetailRow label="Αναφορά κίνησης" value={tx.merchantTrns || entry.id} mono />
+          </dl>
+        </section>
+
+        <footer className="border-t border-gray-200 bg-gray-50 px-6 py-4 text-xs text-gray-500 dark:border-gray-700 dark:bg-gray-900/60 dark:text-gray-400">
+          Η πληρωμή πραγματοποιήθηκε μέσω Viva Payments (Smart Checkout). Τα στοιχεία
+          αντλούνται από τη συναλλαγή της Viva.
+        </footer>
+      </article>
+    </div>
+  );
+}
