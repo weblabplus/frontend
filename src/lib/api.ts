@@ -951,6 +951,19 @@ export const api = {
         amount: number;
         paidAmount: number;
       };
+      center: {
+        id: string;
+        name: string;
+        vatNumber?: string;
+        taxOffice?: string;
+        address?: string;
+        city?: string;
+        postalCode?: string;
+        phone?: string;
+        email?: string;
+        website?: string;
+        logoUrl?: string;
+      } | null;
     }>(`/finance/viva/transactions/${encodeURIComponent(transactionId)}`),
 
   // Συγχρονισμός παραστατικών από κέντρα αναφοράς (Emporiko Documents API)

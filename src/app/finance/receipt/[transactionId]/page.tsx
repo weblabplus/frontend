@@ -8,6 +8,20 @@ import { api, type VivaTransactionDetails } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { dateLocale } from '@/lib/i18n';
 
+type CenterDetails = {
+  id: string;
+  name: string;
+  vatNumber?: string;
+  taxOffice?: string;
+  address?: string;
+  city?: string;
+  postalCode?: string;
+  phone?: string;
+  email?: string;
+  website?: string;
+  logoUrl?: string;
+};
+
 type ReceiptData = {
   transaction: VivaTransactionDetails;
   entry: {
@@ -17,6 +31,7 @@ type ReceiptData = {
     amount: number;
     paidAmount: number;
   };
+  center: CenterDetails | null;
 };
 
 const CARD_BRANDS: Record<number, string> = {
@@ -149,7 +164,7 @@ export default function VivaReceiptPage() {
     );
   }
 
-  const { transaction: tx, entry } = data;
+  const { transaction: tx, entry, center } = data;
   const currency = tx.currencyCode === '978' || !tx.currencyCode ? 'EUR' : tx.currencyCode;
   const paid = tx.statusId.toUpperCase() === 'F';
   const statusLabel = STATUS_LABELS[tx.statusId.toUpperCase()] || tx.statusId || '—';
@@ -195,13 +210,52 @@ export default function VivaReceiptPage() {
       >
         <header className="flex items-start justify-between gap-4 border-b border-gray-200 bg-gray-50 px-6 py-5 dark:border-gray-700 dark:bg-gray-900/60">
           <div className="flex items-start gap-3">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
-              <Receipt className="w-5 h-5" />
-            </span>
+            {center?.logoUrl ? (
+              <img
+                src={center.logoUrl}
+                alt={center.name || 'Κέντρο αναφοράς'}
+                className="h-12 w-12 shrink-0 rounded-lg border border-gray-200 bg-white object-contain p-1"
+              />
+            ) : (
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
+                <Receipt className="w-5 h-5" />
+              </span>
+            )}
             <div>
-              <h1 className="text-lg font-bold text-gray-900 dark:text-gray-100">Απόδειξη πληρωμής</h1>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                Viva Payments · Smart Checkout
+              <h1 className="text-lg font-bold text-gray-900 dark:text-gray-100">
+                {center?.name || entry.partyName || 'Απόδειξη πληρωμής'}
+              </h1>
+              {center && (
+                <div className="mt-0.5 space-y-0.5 text-xs leading-relaxed text-gray-600 dark:text-gray-300">
+                  {(center.vatNumber || center.taxOffice) && (
+                    <p>
+                      {center.vatNumber ? `ΑΦΜ: ${center.vatNumber}` : ''}
+                      {center.vatNumber && center.taxOffice ? ' · ' : ''}
+                      {center.taxOffice ? `ΔΟΥ: ${center.taxOffice}` : ''}
+                    </p>
+                  )}
+                  {(center.address || center.city || center.postalCode) && (
+                    <p>
+                      {[
+                        center.address,
+                        [center.postalCode, center.city].filter(Boolean).join(' '),
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}
+                    </p>
+                  )}
+                  {(center.phone || center.email) && (
+                    <p>
+                      {center.phone || ''}
+                      {center.phone && center.email ? ' · ' : ''}
+                      {center.email || ''}
+                    </p>
+                  )}
+                  {center.website && <p>{center.website}</p>}
+                </div>
+              )}
+              <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+                Απόδειξη πληρωμής · Viva Payments · Smart Checkout
               </p>
             </div>
           </div>
