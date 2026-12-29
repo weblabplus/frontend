@@ -66,7 +66,9 @@ body {
   }
 
   #finance-print-area,
-  #finance-print-area * {
+  #finance-print-area *,
+  #receipt-print-area,
+  #receipt-print-area * {
     visibility: visible !important;
   }
 
@@ -85,7 +87,9 @@ body {
   html.dark #finance-print-area,
   html.dark #finance-print-area *,
   html.dark #worklist-print-area,
-  html.dark #worklist-print-area * {
+  html.dark #worklist-print-area *,
+  html.dark #receipt-print-area,
+  html.dark #receipt-print-area * {
     background: #fff !important;
     color: #111827 !important;
     border-color: #d1d5db !important;
@@ -118,6 +122,17 @@ body {
     padding: 0 !important;
     overflow: visible !important;
     background: #fff;
+  }
+
+  #receipt-print-area {
+    position: absolute !important;
+    left: 0;
+    top: 0;
+    width: 100%;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff;
+    color: #111827;
   }
 
   #worklist-print-area table {

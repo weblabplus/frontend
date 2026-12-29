@@ -159,9 +159,15 @@ export default function VivaReceiptPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <style>{`
+        @page { size: A4 portrait; margin: 12mm; }
         @media print {
           nav { display: none !important; }
           body { background: #fff !important; }
+          #receipt-print-area {
+            box-shadow: none !important;
+            border: none !important;
+            border-radius: 0 !important;
+          }
         }
       `}</style>
 
@@ -183,7 +189,10 @@ export default function VivaReceiptPage() {
         </button>
       </div>
 
-      <article className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+      <article
+        id="receipt-print-area"
+        className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800"
+      >
         <header className="flex items-start justify-between gap-4 border-b border-gray-200 bg-gray-50 px-6 py-5 dark:border-gray-700 dark:bg-gray-900/60">
           <div className="flex items-start gap-3">
             <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
