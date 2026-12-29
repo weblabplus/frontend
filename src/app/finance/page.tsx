@@ -77,12 +77,14 @@ const PARTY_TYPE_LABELS: Record<FinancePartyType, string> = trMap({
   reference_center: 'Κέντρο αναφοράς',
   payer: 'Φορέας',
   patient: 'Ασθενής',
+  health_unit: 'Τιμολόγιο πλατφόρμας',
 });
 
 const PARTY_TYPE_BADGES: Record<FinancePartyType, string> = {
   reference_center: 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300',
   payer: 'bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300',
   patient: 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300',
+  health_unit: 'bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300',
 };
 
 const STATUS_LABELS: Record<FinanceEntryStatus, string> = trMap({
@@ -139,7 +141,7 @@ const isOverdue = (entry: FinanceEntry) =>
   entry.amount - entry.paidAmount > 0.005;
 
 export default function FinancePage() {
-  const { loading: authLoading } = useAuth();
+  const { loading: authLoading, user } = useAuth();
   const [entries, setEntries] = useState<FinanceEntry[]>([]);
   const [listMeta, setListMeta] = useState<{
     total: number;
@@ -464,6 +466,9 @@ export default function FinancePage() {
   );
   const payerReceivables = summary?.byPartyType.find(
     p => p.direction === 'receivable' && p.partyType === 'payer'
+  );
+  const healthUnitDebts = summary?.byPartyType.find(
+    p => p.direction === 'debt' && p.partyType === 'health_unit'
   );
   /** Αν το κέντρο δίνει DeductedAmount, το σύνολο οφειλών προκύπτει από αυτό */
   const hasApiOutstanding = (summary?.totals.centerDeductedCount || 0) > 0;
@@ -986,7 +991,7 @@ export default function FinancePage() {
       )}
 
       {/* Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6 gap-4">
         <SummaryCard
           title={t("Οφειλές σε κέντρα αναφοράς")}
           value={formatMoney(
@@ -1026,6 +1031,15 @@ export default function FinancePage() {
           )}`}
           icon={Landmark}
           tone="emerald"
+        />
+        <SummaryCard
+          title={t("Τιμολόγια πλατφόρμας")}
+          value={formatMoney(healthUnitDebts?.outstanding || 0)}
+          hint={`${healthUnitDebts?.count || 0} ${t("κινήσεις · σύνολο")} ${formatMoney(
+            healthUnitDebts?.amount || 0
+          )}`}
+          icon={FileText}
+          tone="blue"
         />
         <SummaryCard
           title={t("Ληξιπρόθεσμα")}
@@ -1339,6 +1353,7 @@ export default function FinancePage() {
                   const balance = round2(Math.max(0, entry.amount - entry.paidAmount));
                   const overdue = isOverdue(entry);
                   const expanded = expandedId === entry.id;
+                  const canManage = entry.source?.system !== 'platform_billing' || user?.role === 'admin';
 
                   return (
                     <Fragment key={entry.id}>
@@ -1473,30 +1488,34 @@ export default function FinancePage() {
                             >
                               {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                             </button>
-                            {entry.status === 'cancelled' ? (
+                            {canManage && (
+                              entry.status === 'cancelled' ? (
+                                <button
+                                  onClick={() => handleToggleCancel(entry)}
+                                  className="p-1.5 text-gray-400 hover:text-green-600 dark:hover:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/25 rounded-lg transition-colors"
+                                  title={t("Επαναφορά")}
+                                >
+                                  <RefreshCw className="w-4 h-4" />
+                                </button>
+                              ) : (
+                                <button
+                                  onClick={() => handleToggleCancel(entry)}
+                                  className="p-1.5 text-gray-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/25 rounded-lg transition-colors"
+                                  title={t("Ακύρωση κίνησης")}
+                                >
+                                  <X className="w-4 h-4" />
+                                </button>
+                              )
+                            )}
+                            {canManage && (
                               <button
-                                onClick={() => handleToggleCancel(entry)}
-                                className="p-1.5 text-gray-400 hover:text-green-600 dark:hover:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/25 rounded-lg transition-colors"
-                                title={t("Επαναφορά")}
+                                onClick={() => handleDelete(entry)}
+                                className="p-1.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/25 rounded-lg transition-colors"
+                                title={t("Διαγραφή")}
                               >
-                                <RefreshCw className="w-4 h-4" />
-                              </button>
-                            ) : (
-                              <button
-                                onClick={() => handleToggleCancel(entry)}
-                                className="p-1.5 text-gray-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/25 rounded-lg transition-colors"
-                                title={t("Ακύρωση κίνησης")}
-                              >
-                                <X className="w-4 h-4" />
+                                <Trash2 className="w-4 h-4" />
                               </button>
                             )}
-                            <button
-                              onClick={() => handleDelete(entry)}
-                              className="p-1.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/25 rounded-lg transition-colors"
-                              title={t("Διαγραφή")}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
                           </div>
                         </td>
                       </tr>

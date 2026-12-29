@@ -950,6 +950,15 @@ export const api = {
         description?: string;
         amount: number;
         paidAmount: number;
+        payments: Array<{
+          id: string;
+          amount: number;
+          paidAt: string;
+          method?: string;
+          createdAt?: string;
+          vivaOrderCode?: string;
+          vivaTransactionId?: string;
+        }>;
       };
       center: {
         id: string;
@@ -1049,7 +1058,7 @@ export interface ReferenceCenterWorklist {
 // ── Ταμείο (finance) ──
 
 export type FinanceDirection = 'debt' | 'receivable';
-export type FinancePartyType = 'reference_center' | 'payer' | 'patient';
+export type FinancePartyType = 'reference_center' | 'payer' | 'patient' | 'health_unit';
 export type FinanceEntryStatus = 'pending' | 'partial' | 'settled' | 'cancelled';
 
 export interface FinancePayment {
@@ -1110,6 +1119,9 @@ export interface FinanceEntry {
   partyType: FinancePartyType;
   partyId?: string;
   partyName: string;
+  /** Μονάδα υγείας (τιμολόγια πλατφόρμας) */
+  healthUnitId?: string;
+  invoiceNumber?: string;
   patientId?: string;
   patientName?: string;
   referralId?: string;

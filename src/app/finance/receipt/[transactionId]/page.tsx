@@ -30,6 +30,15 @@ type ReceiptData = {
     description?: string;
     amount: number;
     paidAmount: number;
+    payments: Array<{
+      id: string;
+      amount: number;
+      paidAt: string;
+      method?: string;
+      createdAt?: string;
+      vivaOrderCode?: string;
+      vivaTransactionId?: string;
+    }>;
   };
   center: CenterDetails | null;
 };
@@ -63,6 +72,17 @@ const formatDateTime = (value?: string) => {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
+  });
+};
+
+const formatDateShort = (value?: string) => {
+  if (!value) return '—';
+  const date = new Date(value.length === 10 ? `${value}T00:00:00` : value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString(dateLocale(), {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
   });
 };
 
@@ -281,6 +301,78 @@ export default function VivaReceiptPage() {
           <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
             {formatDateTime(tx.insDate)}
           </p>
+        </section>
+
+        <section className="border-b border-gray-200 px-6 py-4 dark:border-gray-700">
+          <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+            Οφειλή &amp; εξοφλήσεις
+          </h2>
+          <div className="grid grid-cols-3 gap-3 text-center">
+            <div className="rounded-lg border border-gray-200 bg-gray-50 px-2 py-2 dark:border-gray-700 dark:bg-gray-900/40">
+              <p className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                Σύνολο οφειλής
+              </p>
+              <p className="mt-0.5 text-sm font-semibold text-gray-900 dark:text-gray-100">
+                {formatMoney(entry.amount, currency)}
+              </p>
+            </div>
+            <div className="rounded-lg border border-gray-200 bg-gray-50 px-2 py-2 dark:border-gray-700 dark:bg-gray-900/40">
+              <p className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                Εξοφλημένο
+              </p>
+              <p className="mt-0.5 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                {formatMoney(entry.paidAmount, currency)}
+              </p>
+            </div>
+            <div className="rounded-lg border border-gray-200 bg-gray-50 px-2 py-2 dark:border-gray-700 dark:bg-gray-900/40">
+              <p className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                Υπόλοιπο
+              </p>
+              <p className="mt-0.5 text-sm font-semibold text-rose-600 dark:text-rose-400">
+                {formatMoney(Math.max(0, entry.amount - entry.paidAmount), currency)}
+              </p>
+            </div>
+          </div>
+
+          {entry.payments.length > 0 && (
+            <ul className="mt-3 space-y-1.5">
+              {entry.payments.map(payment => {
+                const isCurrent =
+                  Boolean(payment.vivaTransactionId) &&
+                  payment.vivaTransactionId === tx.transactionId;
+                return (
+                  <li
+                    key={payment.id}
+                    className={`flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm ${
+                      isCurrent
+                        ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-900/25'
+                        : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800'
+                    }`}
+                  >
+                    <div>
+                      <span className="font-medium text-gray-900 dark:text-gray-100">
+                        {formatMoney(payment.amount, currency)}
+                      </span>
+                      <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">
+                        {formatDateShort(payment.paidAt)}
+                        {payment.method ? ` · ${payment.method}` : ''}
+                        {payment.vivaOrderCode ? ` #${payment.vivaOrderCode}` : ''}
+                      </span>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                        isCurrent
+                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300'
+                          : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300'
+                      }`}
+                    >
+                      {isCurrent ? 'Τρέχουσα συναλλαγή' : 'Προηγούμενη εξόφληση'}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
 
         <section className="px-6 py-3">
